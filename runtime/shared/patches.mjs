@@ -13,6 +13,13 @@
 // 3. 榴弹器 / 爆炸萝卜 / 丰收冲击的爆炸特效 + 榴弹器发射表现 + 充能进度（2026-12-07，用户选“冷却可视化”方案；
 //    Game/BlastFX.lua，只做表现不改数值）。新音效 audio/blast_boom.wav、blast_launch.wav 在 runtime/shared/assets/
 //    （tools/sfx/blast-sfx.py 合成）。World 里所有调用都先判断 self.blastFX，纯 Lua 规则测试里的假 World 不受影响。
+// 4. 无尽模式「萝卜王来了」（2026-12-10，用户要求：关卡萝卜更多、每 5 关萝卜王限时打死否则逃跑；武器与整备照搬大海捞针
+//    无尽海草塔）。逻辑全部在新脚本 Game/Endless*.lua（设计稿 拔萝卜模拟器/资料/无尽模式-萝卜王-设计方案.md），这里只放一行挂点：
+//    main.lua：game:save 改走无尽存档、无尽农场不发经典奖励、互动「下一关」路牌、每帧逻辑、数字键切神器、Tab 打开整备面板；
+//    World：build 末尾换互动与萝卜王表现、不建图腾 / 泉水 / 宝箱 / 田间出售站、setTool 神器模型、harvest 神器与打王、
+//           harvestArea / blast 结算萝卜王伤害；Views：页面分发、HUD 刷新、暂停页、神器的拔取键文字；
+//    MobileHUD：右上快捷键、工具栏、萝卜王血条；ProgressView：主页「无尽模式」一行。
+//    所有挂点都先判断 d.s.endless（只有无尽农场有），经典 / 爆爽 / 教程的行为不变。
 export default [
   {
     file: 'Game/ControlLayout.lua',
@@ -115,6 +122,76 @@ function L.defaultCenter(id,w,h)
         "    else self.views:open(require('Game/StartSupply').entryPage(self)) end\nend\nfunction game:applyRewards()\n"],
       ["    else self.views:open('hud') end\n    if self:save()~=false and self.monitor then self.monitor:abandon(previous) end\n",
         "    else self.views:open(require('Game/StartSupply').entryPage(self)) end\n    if self:save()~=false and self.monitor then self.monitor:abandon(previous) end\n"],
+    ],
+  },
+  // ---------------------------------------------------------------- 4. 无尽模式（Game/Endless*.lua）
+  {
+    file: 'main.lua',
+    edits: [
+      ['function game:save()\n',
+        "function game:save()\n    if self.d and self.d.s.endless then return require('Game/EndlessFlow').save(self) end -- 无尽模式：独立存档\n"],
+      ['    if self.d.s.sharedTutorial then return end\n    local s=self.d.s;local a=self.profile.data.ads[s.mode]\n',
+        '    if self.d.s.sharedTutorial or self.d.s.endless then return end\n    local s=self.d.s;local a=self.profile.data.ads[s.mode]\n'],
+      ['    local t=self.world:interaction();if not t then return end\n',
+        "    local t=self.world:interaction();if not t then return end\n    if self.d.s.endless and require('Game/EndlessFlow').interact(self,t) then return end\n"],
+      ['        if not game.paused then game.world:update(dt,game.harvesting) end\n',
+        "        if not game.paused then game.world:update(dt,game.harvesting) end\n        if not game.paused and game.d.s.endless then require('Game/EndlessFlow').update(game,dt) end\n"],
+      ['                local tool=Domain.config.tools[i].id\n',
+        "                local tool=game.d.s.endless and require('Game/EndlessFlow').slotTool(game,i) or Domain.config.tools[i].id\n"],
+      ["                if game.d.s.owned[tool] then game.d.s.tool=tool;game.world:setTool();game.views:render() else game.views:open('tools') end\n",
+        "                if game.d.s.owned[tool] then game.d.s.tool=tool;game.world:setTool();game.views:render() elseif not game.d.s.endless then game.views:open('tools') end\n"],
+      ["    if not game.ads.busy and input:GetKeyPress(KEY_TAB) and (not game.paused or game.views.page=='upgrade') then game.views:open(game.paused and 'hud' or 'upgrade') end\n",
+        "    if not game.ads.busy and input:GetKeyPress(KEY_TAB) and (not game.paused or game.views.page=='upgrade' or game.views.page=='endless_panel') then game.views:open(game.paused and 'hud' or (game.d.s.endless and 'endless_panel' or 'upgrade')) end\n"],
+    ],
+  },
+  {
+    file: 'Game/World.lua',
+    edits: [
+      ["    if zi>1 then\n        self:asset('M11_totem'",
+        "    if zi>1 and not self.d.s.endless then\n        self:asset('M11_totem'"],
+      ['    self.timer=1\n    self:refreshRoots()\nend\n',
+        "    self.timer=1\n    if self.d.s.endless then require('Game/EndlessWorld').build(self) end\n    self:refreshRoots()\nend\n"],
+      ["    self.toolNode.rotation=tool=='hands' and Quaternion(35,-25,75) or tool=='fork' and Quaternion(55,-30,-8) or Quaternion(5,155,0)\nend\n",
+        "    self.toolNode.rotation=tool=='hands' and Quaternion(35,-25,75) or tool=='fork' and Quaternion(55,-30,-8) or Quaternion(5,155,0)\n    if self.d.s.endless then require('Game/EndlessWeapons').setTool(self) end\nend\n"],
+      ["    local target=self:target()\n    if target and target.kind=='living' then self.livingGame:hit(target.actor);return true end\n",
+        "    local target=self:target()\n    if self.d.s.endless and require('Game/EndlessWeapons').harvest(self,tool,target) then return true end\n    if target and target.kind=='living' then self.livingGame:hit(target.actor);return true end\n"],
+      ["    if tool~='hands' then self.supplies:blast(x,z,radius,1) end\n",
+        "    if self.d.s.endless then require('Game/EndlessWorld').area(self,tool,x,z,radius,yaw) end\n    if tool~='hands' then self.supplies:blast(x,z,radius,1) end\n"],
+      ['function W:blast(x,z,radius,power)\n    self.supplies:blast(x,z,radius,power)\n',
+        "function W:blast(x,z,radius,power)\n    self.supplies:blast(x,z,radius,power)\n    if self.d.s.endless then require('Game/EndlessWorld').blast(self,x,z,radius,power) end\n"],
+    ],
+  },
+  {
+    file: 'Game/Views.lua',
+    edits: [
+      ["    elseif self.page=='start_supply' then content=require('Game/StartSupply').page(self)\n",
+        "    elseif self.page=='start_supply' then content=require('Game/StartSupply').page(self)\n    elseif self.page:sub(1,8)=='endless_' then content=require('Game/EndlessViews').page(self)\n"],
+      ["require('Game/StartSupply').update(self);", "require('Game/StartSupply').update(self);require('Game/EndlessViews').update(self);"],
+      ["    require('Game/BlastFX').hud(self)\n",
+        "    require('Game/BlastFX').hud(self)\n    if self.g.d.s.endless then require('Game/EndlessHUD').frame(self,a,dt) end\n"],
+      ['    TutorialView.update(self,a,guiding and TutorialRuntime.copy(g,root,target) or nil)\nend\n',
+        "    TutorialView.update(self,a,guiding and TutorialRuntime.copy(g,root,target) or nil)\n    if s.endless then require('Game/EndlessHUD').tick(self,a) end\nend\n"],
+      ['function V:pause()\n',
+        "function V:pause()\n    if self.g.d.s.endless then return require('Game/EndlessViews').pause(self) end\n"],
+      ["local text=({hands='拔取',fork='翻土',vacuum='吸取',launcher='发射'})[s.tool]",
+        "local text=({hands='拔取',fork='翻土',vacuum='吸取',launcher='发射'})[s.tool] or '开动'"],
+    ],
+  },
+  {
+    file: 'Game/MobileHUD.lua',
+    edits: [
+      ["        controls[#controls+1]=F.row(shortcuts,{id='hud_shortcuts',",
+        "        if g.d.s.endless then shortcuts=require('Game/EndlessHUD').shortcuts(v,header) end\n        controls[#controls+1]=F.row(shortcuts,{id='hud_shortcuts',"],
+      ["    place('tools',F.row(toolList,{gap=4*u,pointerEvents='box-none'}))\n",
+        "    if g.d.s.endless and not editing then toolList=require('Game/EndlessHUD').toolList(v,tr) end\n    place('tools',F.row(toolList,{gap=4*u,pointerEvents='box-none'}))\n"],
+      ["    children[#children+1]=UI.Panel{position='absolute',left=area.x*u,top=area.y*u,width=area.w*u,height=area.h*u,pointerEvents='box-none',children=controls}\n",
+        "    if g.d.s.endless and not editing then require('Game/EndlessHUD').make(v,controls,area,u) end\n    children[#children+1]=UI.Panel{position='absolute',left=area.x*u,top=area.y*u,width=area.w*u,height=area.h*u,pointerEvents='box-none',children=controls}\n"],
+    ],
+  },
+  {
+    file: 'Game/ProgressView.lua',
+    edits: [
+      ['saved,actions,bottom}}', "saved,actions,require('Game/EndlessViews').menuRow(v),bottom}}"],
     ],
   },
 ]

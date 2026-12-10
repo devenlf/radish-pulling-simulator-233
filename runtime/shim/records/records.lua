@@ -174,7 +174,8 @@ function R.observe(g)
     local f = d.flags
     local function set(key) if not f[key] then f[key] = true; changed() end end
     if g.profile and g.profile.data and g.profile.data.tutorialDone then set('tutorial') end
-    if s.sharedTutorial then return end
+    -- 无尽模式（runtime/shared Game/EndlessDomain）的临时农场不计入经典 / 爆爽的“我的成绩”；拔出数等总计照常累加
+    if s.sharedTutorial or s.endless then return end
     local mode = s.mode
     if g.started and not g.paused then set('played_' .. mode) end
     -- 田地（zones[1] 是新手田，2..7 对应 天光田..丰收平原）

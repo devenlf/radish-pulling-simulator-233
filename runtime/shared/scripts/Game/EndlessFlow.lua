@@ -1,0 +1,372 @@
+-- 无尽模式的流程：进出模式、建关、每帧逻辑（萝卜王 / 王子 / 过关 / 丰收光环 / 自动存档）、奖励、激励视频。
+-- 状态放在 F.state（同一时间只有一局）；场景表现在 EndlessWorld，界面在 EndlessViews / EndlessHUD。
+-- 挂点（runtime/shared/patches.mjs）：main.lua 的 save / applyRewards / interact / 每帧 update / 数字键，
+-- World 的 build / harvest / harvestArea / blast，Views 的页面分发 / HUD 刷新 / 暂停页，ProgressView 主页入口。
+local C=require('Game/EndlessConfig')
+local Run=require('Game/EndlessRun')
+local K=require('Game/EndlessKing')
+local E=require('Game/EndlessDomain')
+local Store=require('Game/EndlessSave')
+local F={state=nil}
+
+local function copy(v)
+    if type(v)~='table' then return v end
+    local o={};for k,x in pairs(v) do o[k]=copy(x) end;return o
+end
+local function memoryIO()
+    local disk={}
+    return {read=function(p) return disk[p] end,write=function(p,raw) disk[p]=raw;return true end}
+end
+function F.store(g)
+    if not g.endlessStore then
+        g.endlessStore=Store.new(g.testMode and memoryIO() or nil)
+        local _,status=g.endlessStore:load()
+        if status=='recovered' and g.views then g.views:toast('无尽模式已从备份恢复') end
+    end
+    return g.endlessStore
+end
+function F.active(g) return g.d and g.d.s.endless~=nil and F.state~=nil end
+function F.available(g) return g.profile and g.profile.data.tutorialDone and not g.d.s.sharedTutorial end
+-- 主页入口信息
+function F.info(g)
+    local store=F.store(g);local run=store:run();local best=store:best()
+    return {run=run,level=run and run.level,cleared=run and run.cleared,best=best.level,kings=best.kings}
+end
+
+-- ---------------------------------------------------------------- 进出
+function F.enter(g,fresh)
+    if g.ads and g.ads.busy then return false end
+    if not F.available(g) then g.views:toast('先完成新手教程，再挑战无尽模式');return false end
+    if F.active(g) then g.views:open('hud');return true end
+    if g:save()==false then return false end
+    local store=F.store(g);local run=store:run()
+    if fresh or not run then run=Run.new(os.time());store:save(run) end
+    F.state={run=run,store=store,returnMode=g.d.s.mode,settings=copy(g.d.s.settings)}
+    g.started=true
+    F.install(g,(not run.cleared) and run.stage or nil)
+    if run.level==1 and not run.stage and not run.cleared then g.views:open('endless_panel')
+    elseif run.cleared then g.views:open('endless_panel')
+    else g.views:open('hud') end
+    return true
+end
+-- 建当前关（stage：关卡存档，读档继续时传入）
+function F.install(g,stage)
+    local e=F.state;local run=e.run
+    e.spec=run:spec();e.king=nil;e.prince=nil;e.failed=false;e.saveT=0;e.auraT=0
+    local d=E.create(e.spec,run,e.settings)
+    if stage and not d:restore(stage) then stage=nil end
+    local x=d.s.endless
+    if stage and type(stage.king)=='table' and e.spec.king then e.king=K.restore(e.spec.king,stage.king,F.bossOpts(d,'king')) end
+    if stage and type(stage.prince)=='table' and e.spec.prince then e.prince=K.restore(e.spec.prince,stage.prince,F.bossOpts(d,'prince')) end
+    if run.cleared then x.cleared=true end
+    g:installDomain(d,'loaded')
+    -- 无尽关不上报经典关卡监控（只是临时农场）
+    d.monitoringData=nil;d.monitoringObserver=nil
+    if e.king and (e.king.state=='escaped' or e.king.state=='dig') and not x.cleared then e.failed=true end
+end
+function F.exit(g)
+    local e=F.state;if not e then return end
+    F.save(g)
+    local mode=e.returnMode or 'boom'
+    F.state=nil
+    local d,status=g:modeDomain(mode)
+    g:installDomain(d,status);g.started=false
+    g.views:open('main')
+end
+-- main.lua 的 game:save 在无尽局里改走这里（不写经典 / 爆爽存档）
+function F.save(g)
+    local e=F.state;if not e or not g.d.s.endless then return true end
+    local d=g.d;local run=e.run
+    run.coins=d.s.coins
+    if run.cleared then run.stage=nil
+    else
+        local stage=d:stage()
+        stage.king=e.king and e.king:snapshot() or nil
+        stage.prince=e.prince and e.prince:snapshot() or nil
+        run.stage=stage
+    end
+    local ok=e.store:save(run)
+    g.saveFailed=not ok
+    if not ok and g.views then g.views:toast('无尽模式存档失败：'..(e.store.lastError or '请稍后重试')) end
+    return ok
+end
+
+-- ---------------------------------------------------------------- 萝卜王 / 王子
+function F.bossOpts(d,kind)
+    local run=F.state.run;local def=d.zoneDefs[2]
+    local cols=math.ceil(math.sqrt(def.carrot_count*1.3));local w=cols*.38;local l=math.ceil(def.carrot_count/cols)*.38
+    local opts={bounds={x0=-w/2+.6,x1=w/2-.6,z0=5.4,z1=5+l-.4},slow=C.byId.rope.per*run:attr('rope'),
+        damageMul=1+C.byId.weak.per*run:attr('weak')}
+    if kind=='king' then opts.timeBonus=C.byId.delay.per*run:attr('delay') end
+    return opts
+end
+-- 田中央 / 玩家附近一块萝卜最密的地方
+local function spawnPoint(g,opts)
+    local b=opts.bounds;local p=g.player.node.position
+    local x=math.max(b.x0,math.min(b.x1,p.x*.3));local z=math.max(b.z0,math.min(b.z1,(b.z0+b.z1)/2))
+    return x,z
+end
+function F.spawn(g,kind)
+    local e=F.state;local d=g.d
+    local opts=F.bossOpts(d,kind);opts.x,opts.z=spawnPoint(g,opts)
+    local boss=K.new(kind=='king' and e.spec.king or e.spec.prince,opts)
+    if kind=='king' then e.king=boss;d.s.endless.kingSpawned=true
+        g.views:toast(boss.name..'出现了！'..math.floor(boss.timeLeft)..' 秒内打倒它！')
+    else e.prince=boss;d.s.endless.princeSpawned=true
+        g.views:toast('萝卜王子钻出来了！'..math.floor(boss.timeLeft)..' 秒内打倒它有宝箱')
+    end
+    if g.world.endlessFx then g.world.endlessFx:spawned(boss) end
+    return boss
+end
+-- 萝卜王的环境回调（吃萝卜、找萝卜）
+function F.env(g)
+    local w=g.world;local d=g.d;local p=g.player.node.position
+    return {player={x=p.x,z=p.z},random=math.random,
+        findFood=function(x,z,r)
+            for _,c in ipairs(w:nearby(x,z,r)) do
+                if not c.kind and d:state(c.zone,c.id)==0 then return c end
+            end
+        end,
+        eat=function(c)
+            if not d:consume(c.zone,c.id,'eaten') then return false end
+            w.rootsDirty=true;w:soilFeedback(c.x,c.z,3);return true
+        end,
+        nearestFood=function(x,z,r)
+            local list=w:nearby(x,z,r)
+            for _,c in ipairs(list) do if not c.kind and d:state(c.zone,c.id)==0 then return c.x,c.z end end
+        end}
+end
+local function money(n) return string.format('%.0f',n) end
+function F.handle(g,boss,ev)
+    local e=F.state;local v=g.views
+    if ev.kind=='warn' then v:toast((boss.kind=='king' and '萝卜王' or '萝卜王子')..'还有 10 秒就要逃跑了！')
+    elseif ev.kind=='dig' then v:toast('它要钻地逃跑了！最后 2 秒！')
+    elseif ev.kind=='shell' then v:toast('铁甲碎了！')
+    elseif ev.kind=='burrow' then v:toast('钻地了！看鼓起的土包')
+    elseif ev.kind=='dead' then
+        if boss.kind=='king' then F.kingDown(g,boss) else F.princeDown(g,boss) end
+    elseif ev.kind=='escaped' then
+        if boss.kind=='king' then
+            e.failed=true;g:save();v:open('endless_fail')
+        else
+            -- 王子跑了：卷走身边 3 米的萝卜
+            local taken=0
+            for _,c in ipairs(g.world:nearby(boss.x,boss.z,3)) do
+                if not c.kind and g.d:consume(c.zone,c.id,'taken') then taken=taken+1 end
+            end
+            g.world.rootsDirty=true;e.prince=nil
+            v:toast('萝卜王子跑了，还卷走了 '..taken..' 根萝卜')
+        end
+    end
+end
+function F.kingDown(g,boss)
+    local e=F.state;local d=g.d;local run=e.run
+    local bounty=d:fieldValue()*C.bossBounty
+    local fast=boss.timeLeft>=boss.totalTime*.5
+    if fast then bounty=bounty*(1+C.fastKillBonus) end
+    d.s.coins=d.s.coins+bounty
+    run.kingsKilled=run.kingsKilled+1;run.tickets=run.tickets+1
+    e.chest=run:bossReward();e.chest.bounty=bounty;e.chest.fast=fast;e.chest.name=boss.name
+    if e.chest.kind=='coins' then d.s.coins=d.s.coins+bounty*.5 end
+    run:applyTo(d);if g.world then g.world:setTool() end
+    F.clear(g,'king')
+    g.views:open('endless_chest')
+end
+function F.princeDown(g,boss)
+    local e=F.state;local d=g.d;local run=e.run
+    local bounty=d:fieldValue()*C.princeBounty;d.s.coins=d.s.coins+bounty;run.princes=run.princes+1
+    local ticket=math.random()<C.princeTicketChance
+    if ticket then run.tickets=run.tickets+1 end
+    g.views:rewardEffect('gear',{title='打倒萝卜王子！',name='+'..money(bounty)..' 金币',detail=ticket and '另得 1 张免费升级券' or '宝箱里只有金币'})
+    e.prince=nil;g:save()
+end
+
+-- ---------------------------------------------------------------- 过关
+function F.clear(g,why)
+    local e=F.state;local d=g.d;local run=e.run;local x=d.s.endless
+    if x.cleared then return end
+    x.cleared=true;run.cleared=true
+    if why~='king' and x.elapsed<=e.spec.parTime then
+        local bonus=x.earned*C.speedBonus;d.s.coins=d.s.coins+bonus;x.speedBonus=bonus
+    end
+    e.store:recordBest(run.level,run.kingsKilled)
+    if g.world and g.world.endlessFx then g.world.endlessFx:showNext() end
+    if why~='king' then
+        g.views:rewardEffect('gear',{title='第 '..run.level..' 关通过！',name=x.speedBonus and ('速通 +'..money(x.speedBonus)..' 金币') or '可以去下一关了',
+            detail='剩下的萝卜可以继续拔 · 点右上「下一关」整备'})
+    end
+    g:save()
+end
+function F.nextLevel(g)
+    local e=F.state;if not e or not e.run.cleared then return end
+    if g.ads and g.ads.busy then return end
+    e.run.coins=g.d.s.coins;e.run:advance()
+    F.install(g,nil)
+    g:save();g.views:open('hud')
+    local spec=e.spec
+    g.views:toast(spec.king and ('第 '..spec.level..' 关 · '..spec.king.name..'关') or ('第 '..spec.level..' 关 · 拔出 '..spec.target..' 根过关'))
+end
+-- 开局 / 继续（整备面板的大按钮）
+function F.play(g)
+    local e=F.state;if not e then return end
+    if e.run.cleared then F.nextLevel(g) else g.views:open('hud') end
+end
+
+-- ---------------------------------------------------------------- 每帧（未暂停时）
+function F.update(g,dt)
+    local e=F.state;if not e or not g.d.s.endless then return end
+    local d=g.d;local x=d.s.endless;local spec=e.spec
+    d:flush()
+    if g.world.endlessFx then g.world.endlessFx:update(dt) end
+    require('Game/EndlessWeapons').update(g.world,dt)
+    x.elapsed=x.elapsed+dt;e.run.playTime=e.run.playTime+dt
+    local sold=d.s.zones[2].sold
+    if spec.king and not x.kingSpawned and not x.cleared and (x.elapsed>=C.kingDelay or sold>=spec.carrots*C.kingFraction) then F.spawn(g,'king') end
+    if spec.prince and not x.princeSpawned and not x.cleared and sold>=spec.target*C.princeAt then F.spawn(g,'prince') end
+    local env
+    for _,kind in ipairs({'king','prince'}) do
+        local boss=e[kind]
+        if boss and not e.failed then
+            if boss:alive() then env=env or F.env(g);boss:update(dt,env) end
+            -- 挨打致死的事件在伤害结算时产生，那时王已经不 alive，也要处理
+            for _,ev in ipairs(boss:pop()) do F.handle(g,boss,ev) end
+        end
+    end
+    if not spec.king and not x.cleared and sold>=spec.target then F.clear(g,'harvest') end
+    -- 丰收光环：身边的萝卜自动被拔起
+    local aura=e.run:attr('aura')
+    if aura>0 then
+        e.auraT=(e.auraT or 0)+dt
+        if e.auraT>=C.aura.tick then
+            e.auraT=0;local p=g.player.node.position
+            g.world:blast(p.x,p.z,C.aura.radius(aura),C.aura.power(aura)*d:multiplier('pull_power'))
+        end
+    end
+    e.saveT=(e.saveT or 0)+dt
+    if e.saveT>=10 then e.saveT=0;g:save() end
+end
+-- 当前要显示的王（王优先）
+function F.boss()
+    local e=F.state;if not e then return nil end
+    if e.king and e.king.state~='dead' then return e.king end
+    if e.prince and e.prince:alive() then return e.prince end
+end
+
+-- ---------------------------------------------------------------- 互动、数字键
+function F.interact(g,t)
+    if t.kind=='endless_next' then g.views:open('endless_panel');return true end
+    return false
+end
+function F.slots(g)
+    local s=g.d.s;local list={'fork'}
+    if s.owned.launcher then list[#list+1]='launcher' end
+    for _,id in ipairs(C.weaponOrder) do if s.owned[id] then list[#list+1]=id end end
+    return list
+end
+function F.slotTool(g,i) return F.slots(g)[i] or 'none' end
+
+-- ---------------------------------------------------------------- 面板操作
+function F.buy(g,id)
+    local e=F.state;local d=g.d
+    local ok,coins,info=e.run:buy(id,d.s.coins)
+    if not ok then g.views:toast(info);return false end
+    d.s.coins=coins;e.run:applyTo(d);g.world:setTool();g:save()
+    g.views:toast((info.ticket and '用券升级：' or '升级：')..C.byId[id].name..' → Lv'..info.lv)
+    return true
+end
+function F.buySupply(g)
+    local e=F.state;local d=g.d
+    local ok,coins,info=e.run:buySupply(d.s.coins)
+    if not ok then g.views:toast(info);return false end
+    d.s.coins=coins;F.equipSupply(g,info);return true
+end
+function F.equipSupply(g,def)
+    local e=F.state;local d=g.d
+    e.run:applyTo(d);d.s.tool=def.tool or def.weapon;g.world:setTool();g:save()
+    g.views:rewardEffect('gear',{title='装备到手！',name=def.name,detail='已拿在手上 · 底部工具栏可切换'})
+end
+-- 结算本局：记最高纪录、清掉这一局
+function F.finish(g)
+    local e=F.state;if not e then return end
+    local run=e.run
+    e.result={level=run.level,cleared=run.cleared and run.level or run.level-1,kings=run.kingsKilled,
+        harvested=run.harvested+(g.d.s.endless.harvested or 0),seconds=run.playTime}
+    e.store:recordBest(e.result.cleared,run.kingsKilled)
+    e.store:clear();e.finished=true
+    g.views:open('endless_result')
+end
+function F.restart(g)
+    local e=F.state;if not e then return end
+    local run=Run.new(os.time());e.run=run;e.finished=false;e.result=nil;e.store:save(run)
+    F.install(g,nil);g.views:open('endless_panel')
+end
+
+-- ---------------------------------------------------------------- 激励视频（沿用原版 RewardAds 的播放与超时）
+F.placement='classic_coins' -- 已登记的广告位，不新增
+function F.supported(g)
+    local a=g.ads;return a~=nil and (a.supported==nil or a:supported())
+end
+-- kind: supply（工具补给第 3 阶）/ ticket（每关 1 张免费券）/ revive（拽回萝卜王）/ chest（Boss 宝箱直升一级）
+function F.can(g,kind)
+    local e=F.state;if not e or not F.supported(g) or g.ads.busy then return false end
+    local run=e.run
+    if kind=='supply' then return run:nextSupply()~=nil end
+    if kind=='ticket' then return run:canClaimTicket() end
+    if kind=='revive' then return e.failed and run:canRevive() end
+    if kind=='chest' then return e.chest~=nil and e.chest.kind=='weapon' and not e.chest.doubled end
+    return false
+end
+function F.grant(g,kind)
+    local e=F.state;local run=e.run;local d=g.d;local v=g.views
+    if kind=='supply' then
+        local def=run:grantSupply();if def then F.equipSupply(g,def) end
+    elseif kind=='ticket' then
+        run:claimTicket();v:toast('获得 1 张免费升级券');g:save()
+    elseif kind=='revive' then
+        if run:revive() then
+            local p=g.player.node.position
+            e.king:revive(C.reviveSeconds,p.x+(math.random()-.5)*6,p.z+4+math.random()*3)
+            e.failed=false;if g.world.endlessFx then g.world.endlessFx:spawned(e.king) end
+            g:save();v:open('hud');v:toast('拽回来了！'..C.reviveSeconds..' 秒内打倒它！')
+        end
+    elseif kind=='chest' then
+        if run:bossDouble(e.chest.id) then e.chest.doubled=true;run:applyTo(d);g.world:setTool();g:save();v:toast(C.byId[e.chest.id].name..' 直升 Lv'..run.weapons[e.chest.id]) end
+    end
+end
+function F.watch(g,kind)
+    if not F.can(g,kind) then return false end
+    local a=g.ads;local d=g.d;local e=F.state
+    local job={deadline=a.now()+(a.luaDeadline or 180),done=false,wasPaused=g.paused,domain=d};a.job=job;a.busy=true
+    if g.cancelHarvest then g:cancelHarvest() end
+    g.paused=true;a.status='正在请求激励视频…';a.revision=a.revision+1
+    local fired=false
+    local function finish(result)
+        if job.done or a.job~=job then return end
+        job.done=true;a.job=nil;a.busy=false
+        local same=g.d==d and F.state==e
+        if same then g.paused=job.wasPaused end
+        if type(result)=='table' and result.success==true and a.now()<job.deadline and same and F.can(g,kind) then
+            a.status='奖励已到手';F.grant(g,kind)
+            if g.monitor then pcall(g.monitor.rewardGranted,g.monitor,d,false,nil) end
+        else
+            local fail=require('Game/RewardAds').failText
+            a.status=fail and fail(result,'奖励未发放，可稍后再试') or '激励视频未完成或暂不可用，可稍后再试'
+            if same and g.views then g.views:toast(a.status) end
+        end
+        a.revision=a.revision+1
+        if same and g.views and g.views.page~='hud' then g.views:render() end
+    end
+    job.finish=finish
+    local ok,accepted=pcall(a.show,function(result) fired=true;finish(result) end,F.placement)
+    if (not ok or accepted==false) and not fired then finish({success=false}) end
+    return true
+end
+-- 广告不可用时的金币拽回（TapTap 无填充 / 宿主不支持）
+function F.revivePrice(g) return C.round(g.d:fieldValue()*.75) end
+function F.reviveWithCoins(g)
+    local e=F.state;if not e or not e.failed or not e.run:canRevive() then return false end
+    local price=F.revivePrice(g)
+    if g.d.s.coins<price then g.views:toast('金币不足');return false end
+    g.d.s.coins=g.d.s.coins-price;F.grant(g,'revive');return true
+end
+return F
