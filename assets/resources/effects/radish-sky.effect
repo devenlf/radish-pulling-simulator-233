@@ -1,0 +1,86 @@
+// Hand-written (not generated). UrhoX ProceduralSky = Godot 4 ProceduralSkyMaterial: horizon→top gradient,
+// ground gradient below the horizon, sun disk + halo from the sun light. Used by SceneHost's "sky" object
+// (runtime/shim/scene/extras.lua → __host.skySet). Like Cocos' own skybox: rotation-only view, drawn at the far
+// plane after opaque geometry, no fog; output goes through the same HDR tone mapping + sRGB as scene materials.
+// Colours arrive linear (SceneHost converts the sRGB inputs).
+
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: radish-sky-vs:vert
+      frag: radish-sky-fs:frag
+      priority: max - 10
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      properties:
+        skyTop:        { value: [0.122, 0.174, 0.263, 0.15] }  # rgb linear, w = skyCurve
+        skyHorizon:    { value: [0.375, 0.388, 0.408, 1.0] }   # rgb linear, w = skyEnergy
+        groundBottom:  { value: [0.033, 0.024, 0.016, 0.02] }  # rgb linear, w = groundCurve
+        groundHorizon: { value: [0.375, 0.388, 0.408, 1.0] }   # rgb linear, w = groundEnergy
+        sunDir:        { value: [0.0, 1.0, 0.0, 0.0] }         # xyz towards the sun (Cocos space), w = enabled
+        sunColor:      { value: [1.0, 1.0, 1.0, 0.0] }         # rgb linear × energy
+        sunParams:     { value: [0.00436, 0.5236, 0.15, 1.0] } # x disk radius (rad), y halo radius (rad), z sunCurve, w exposure
+}%
+
+CCProgram radish-sky-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+
+  in vec3 a_position;
+  out vec3 v_dir;
+
+  vec4 vert () {
+    v_dir = a_position;
+    vec4 pos = cc_matProj * (mat4(mat3(cc_matView)) * vec4(a_position, 1.0));
+    pos.z = 0.99999 * pos.w;
+    return pos;
+  }
+}%
+
+CCProgram radish-sky-fs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <common/color/gamma>
+  #include <common/color/tone-mapping>
+
+  in vec3 v_dir;
+
+  uniform RadishSky {
+    vec4 skyTop;
+    vec4 skyHorizon;
+    vec4 groundBottom;
+    vec4 groundHorizon;
+    vec4 sunDir;
+    vec4 sunColor;
+    vec4 sunParams;
+  };
+
+  // Godot: clamp(1 - pow(1 - c, 1 / curve), 0, 1)
+  float skyEase (float c, float curve) {
+    return clamp(1.0 - pow(max(1.0 - c, 0.0), 1.0 / max(curve, 0.0001)), 0.0, 1.0);
+  }
+
+  vec4 frag () {
+    const float HALF_PI = 1.5707963;
+    vec3 d = normalize(v_dir);
+    float vAngle = acos(clamp(d.y, -1.0, 1.0));
+
+    vec3 sky = mix(skyHorizon.rgb, skyTop.rgb, skyEase(1.0 - vAngle / HALF_PI, skyTop.w)) * skyHorizon.w;
+    if (sunDir.w > 0.5) {
+      float sunAngle = acos(clamp(dot(sunDir.xyz, d), -1.0, 1.0));
+      if (sunAngle < sunParams.x) {
+        sky = sunColor.rgb;
+      } else if (sunAngle < sunParams.y) {
+        float c2 = (sunAngle - sunParams.x) / (sunParams.y - sunParams.x);
+        sky = mix(sunColor.rgb, sky, skyEase(c2, sunParams.z));
+      }
+    }
+    vec3 ground = mix(groundHorizon.rgb, groundBottom.rgb, skyEase((vAngle - HALF_PI) / HALF_PI, groundBottom.w)) * groundHorizon.w;
+
+    vec4 color = vec4(mix(ground, sky, step(0.0, d.y)) * sunParams.w, 1.0);
+    color.rgb = HDRToLDR(color.rgb);
+    color.rgb = LinearToSRGB(color.rgb);
+    return color;
+  }
+}%

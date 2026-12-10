@@ -1,0 +1,20 @@
+.DS_Store
+
+# Cocos Creator
+/library/
+/temp/
+/local/
+/build/*
+!/build/233/
+/profiles/
+/native/engine/android/**/*/assets
+
+# Port tooling caches (Lua 5.4.5 build, downloads, converted-asset staging)
+/.cache/
+
+# NPM
+node_modules/
+
+# Editors
+.vscode/
+.idea/

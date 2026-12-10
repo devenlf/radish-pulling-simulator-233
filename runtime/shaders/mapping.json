@@ -1,0 +1,827 @@
+{
+  "version": 1,
+  "generator": "runtime/shaders/blgl2cocos.py",
+  "lookup": "Key = the exact path the Lua passes (SetSurfaceShader(\"Shaders/BLGL/X.shader\") or cache:GetResource(\"Technique\", \"Techniques/...xml\")). Load the EffectAsset with resources.load(entry.effectPath, EffectAsset) (bundle \"resources\"; effectPath has no extension), then material.initialize({ effectAsset, technique: entry.technique, defines: entry.defines }). Set uniforms by entry.uniforms[name].prop and textures by entry.samplers[name].prop. Effect names are unique in the project (effects/blgl-lit, effects/blgl-unlit, effects/urho-pbr, effects/urho-unlit).",
+  "effects": {
+    "blgl-lit": {
+      "effectPath": "effects/blgl-lit",
+      "uuid": "53ba8a52-6f0e-4c0f-a6df-3890f2ad4f79"
+    },
+    "urho-pbr": {
+      "effectPath": "effects/urho-pbr",
+      "uuid": "8184d781-fbd8-41d9-9f7f-fedfdeb6eb2b"
+    },
+    "urho-unlit": {
+      "effectPath": "effects/urho-unlit",
+      "uuid": "3b9cbe0a-e84e-4b5c-96c8-aad381f5ba8a"
+    }
+  },
+  "shaders": {
+    "Shaders/BLGL/CarrotSoft.shader": {
+      "effect": "blgl-lit",
+      "effectPath": "effects/blgl-lit",
+      "technique": 0,
+      "techniqueName": "CarrotSoft",
+      "blglId": 1,
+      "shadingModel": "pbr",
+      "renderMode": [
+        "shading_model_pbr",
+        "cull_back"
+      ],
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthTest": true,
+          "depthWrite": true,
+          "blend": "none"
+        },
+        {
+          "phase": "forward-add",
+          "cull": "back",
+          "depthWrite": false,
+          "blend": "one/one",
+          "depthFunc": "equal"
+        },
+        {
+          "phase": "shadow-caster",
+          "cull": "front"
+        }
+      ],
+      "castShadowPass": true,
+      "uniforms": {
+        "pull_tension": {
+          "prop": "pull_tension",
+          "type": "float",
+          "default": 0.0,
+          "slot": "blgl_p0.x"
+        }
+      },
+      "samplers": {},
+      "defines": {},
+      "vertexInputs": [
+        "position",
+        "normal",
+        "uv",
+        "color"
+      ],
+      "vertexStage": true,
+      "usesTime": false,
+      "usesCamera": false,
+      "notes": [
+        "reads COLOR: mesh must carry a_color (raw values, no sRGB decode); missing a_color reads (0,0,0,1)"
+      ]
+    },
+    "Shaders/BLGL/FarmGround.shader": {
+      "effect": "blgl-lit",
+      "effectPath": "effects/blgl-lit",
+      "technique": 1,
+      "techniqueName": "FarmGround",
+      "blglId": 2,
+      "shadingModel": "pbr",
+      "renderMode": [
+        "shading_model_pbr",
+        "cull_back"
+      ],
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthTest": true,
+          "depthWrite": true,
+          "blend": "none"
+        },
+        {
+          "phase": "forward-add",
+          "cull": "back",
+          "depthWrite": false,
+          "blend": "one/one",
+          "depthFunc": "equal"
+        },
+        {
+          "phase": "shadow-caster",
+          "cull": "front"
+        }
+      ],
+      "castShadowPass": true,
+      "uniforms": {
+        "field_size": {
+          "prop": "field_size",
+          "type": "vec2",
+          "default": [
+            13.0,
+            10.0
+          ],
+          "slot": "blgl_p0.xy"
+        },
+        "soil_map_srgb": {
+          "prop": "soil_map_srgb",
+          "type": "float",
+          "default": 1.0,
+          "slot": "blgl_p0.z",
+          "note": "generated: 1 = decode soil_map as sRGB (texture XML <srgb enable=\"true\"/>), 0 = linear"
+        },
+        "grass_map_srgb": {
+          "prop": "grass_map_srgb",
+          "type": "float",
+          "default": 1.0,
+          "slot": "blgl_p0.w",
+          "note": "generated: 1 = decode grass_map as sRGB (texture XML <srgb enable=\"true\"/>), 0 = linear"
+        }
+      },
+      "samplers": {
+        "soil_map": {
+          "prop": "soil_map",
+          "defaultTexture": "white",
+          "slot": "blgl_tex0",
+          "srgbProp": "soil_map_srgb",
+          "hints": [
+            "source_color"
+          ],
+          "stages": [
+            "fs"
+          ]
+        },
+        "grass_map": {
+          "prop": "grass_map",
+          "defaultTexture": "white",
+          "slot": "blgl_tex1",
+          "srgbProp": "grass_map_srgb",
+          "hints": [
+            "source_color"
+          ],
+          "stages": [
+            "fs"
+          ]
+        }
+      },
+      "defines": {},
+      "vertexInputs": [
+        "position",
+        "normal",
+        "uv"
+      ],
+      "vertexStage": false,
+      "usesTime": false,
+      "usesCamera": false,
+      "notes": []
+    }
+  },
+  "techniques": {
+    "Techniques/PBR/PBRNoTexture.xml": {
+      "effect": "urho-pbr",
+      "effectPath": "effects/urho-pbr",
+      "technique": 0,
+      "techniqueName": "opaque",
+      "defines": {},
+      "uniforms": {
+        "MatDiffColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "prop": "MatDiffColor"
+        },
+        "MatSpecColor": {
+          "type": "vec4",
+          "default": [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "note": "Cocos specularIntensity = mean(rgb) (F0 = 0.08 * value)",
+          "prop": "MatSpecColor"
+        },
+        "MatEmissiveColor": {
+          "type": "vec4",
+          "default": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "note": "Urho vec3/Color; rgb used",
+          "prop": "MatEmissiveColor"
+        },
+        "MatEnvMapColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "note": "accepted, unused (no env-cube technique in use)",
+          "prop": "MatEnvMapColor"
+        },
+        "Metallic": {
+          "type": "float",
+          "default": 0.0,
+          "prop": "Metallic"
+        },
+        "Roughness": {
+          "type": "float",
+          "default": 0.5,
+          "prop": "Roughness"
+        },
+        "UOffset": {
+          "type": "vec4",
+          "default": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "note": "u = dot(uv, UOffset.xy) + UOffset.w",
+          "prop": "UOffset"
+        },
+        "VOffset": {
+          "type": "vec4",
+          "default": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "note": "v = dot(uv, VOffset.xy) + VOffset.w",
+          "prop": "VOffset"
+        },
+        "sDiffMap_srgb": {
+          "type": "float",
+          "default": 1.0,
+          "note": "generated: 1 = diffuse texture is sRGB (texture XML), 0 = linear",
+          "prop": "sDiffMap_srgb"
+        },
+        "sNormalMap_srgb": {
+          "type": "float",
+          "default": 0.0,
+          "note": "generated: 1 = normal texture is sRGB, normally 0",
+          "prop": "sNormalMap_srgb"
+        }
+      },
+      "samplers": {},
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthWrite": true,
+          "blend": "none"
+        },
+        {
+          "phase": "forward-add",
+          "blend": "one/one",
+          "depthFunc": "equal"
+        },
+        {
+          "phase": "shadow-caster",
+          "cull": "front"
+        }
+      ],
+      "castShadowPass": true,
+      "notes": [
+        "Urho params Metallic/Roughness/MatSpecColor map to Cocos PBR; Urho squares roughness internally and Cocos does not reproduce that exactly",
+        "vertex colours are ignored (as in Urho PBR); define URHO_VERTEXCOLOR to multiply them in",
+        "URHO_ALPHAMASK (alpha < 0.5 discard) is available for ALPHAMASK techniques",
+        "NOUV: UVs unused"
+      ]
+    },
+    "Techniques/PBR/PBRDiff.xml": {
+      "effect": "urho-pbr",
+      "effectPath": "effects/urho-pbr",
+      "technique": 0,
+      "techniqueName": "opaque",
+      "defines": {
+        "URHO_DIFFMAP": true
+      },
+      "uniforms": {
+        "MatDiffColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "prop": "MatDiffColor"
+        },
+        "MatSpecColor": {
+          "type": "vec4",
+          "default": [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "note": "Cocos specularIntensity = mean(rgb) (F0 = 0.08 * value)",
+          "prop": "MatSpecColor"
+        },
+        "MatEmissiveColor": {
+          "type": "vec4",
+          "default": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "note": "Urho vec3/Color; rgb used",
+          "prop": "MatEmissiveColor"
+        },
+        "MatEnvMapColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "note": "accepted, unused (no env-cube technique in use)",
+          "prop": "MatEnvMapColor"
+        },
+        "Metallic": {
+          "type": "float",
+          "default": 0.0,
+          "prop": "Metallic"
+        },
+        "Roughness": {
+          "type": "float",
+          "default": 0.5,
+          "prop": "Roughness"
+        },
+        "UOffset": {
+          "type": "vec4",
+          "default": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "note": "u = dot(uv, UOffset.xy) + UOffset.w",
+          "prop": "UOffset"
+        },
+        "VOffset": {
+          "type": "vec4",
+          "default": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "note": "v = dot(uv, VOffset.xy) + VOffset.w",
+          "prop": "VOffset"
+        },
+        "sDiffMap_srgb": {
+          "type": "float",
+          "default": 1.0,
+          "note": "generated: 1 = diffuse texture is sRGB (texture XML), 0 = linear",
+          "prop": "sDiffMap_srgb"
+        },
+        "sNormalMap_srgb": {
+          "type": "float",
+          "default": 0.0,
+          "note": "generated: 1 = normal texture is sRGB, normally 0",
+          "prop": "sNormalMap_srgb"
+        }
+      },
+      "samplers": {
+        "diffuse": {
+          "prop": "sDiffMap",
+          "urhoUnit": "TU_DIFFUSE",
+          "defaultTexture": "white",
+          "srgbProp": "sDiffMap_srgb",
+          "define": "URHO_DIFFMAP"
+        }
+      },
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthWrite": true,
+          "blend": "none"
+        },
+        {
+          "phase": "forward-add",
+          "blend": "one/one",
+          "depthFunc": "equal"
+        },
+        {
+          "phase": "shadow-caster",
+          "cull": "front"
+        }
+      ],
+      "castShadowPass": true,
+      "notes": [
+        "Urho params Metallic/Roughness/MatSpecColor map to Cocos PBR; Urho squares roughness internally and Cocos does not reproduce that exactly",
+        "vertex colours are ignored (as in Urho PBR); define URHO_VERTEXCOLOR to multiply them in",
+        "URHO_ALPHAMASK (alpha < 0.5 discard) is available for ALPHAMASK techniques"
+      ]
+    },
+    "Techniques/PBR/PBRDiffNormal.xml": {
+      "effect": "urho-pbr",
+      "effectPath": "effects/urho-pbr",
+      "technique": 0,
+      "techniqueName": "opaque",
+      "defines": {
+        "URHO_DIFFMAP": true,
+        "URHO_NORMALMAP": true
+      },
+      "uniforms": {
+        "MatDiffColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "prop": "MatDiffColor"
+        },
+        "MatSpecColor": {
+          "type": "vec4",
+          "default": [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "note": "Cocos specularIntensity = mean(rgb) (F0 = 0.08 * value)",
+          "prop": "MatSpecColor"
+        },
+        "MatEmissiveColor": {
+          "type": "vec4",
+          "default": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "note": "Urho vec3/Color; rgb used",
+          "prop": "MatEmissiveColor"
+        },
+        "MatEnvMapColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "note": "accepted, unused (no env-cube technique in use)",
+          "prop": "MatEnvMapColor"
+        },
+        "Metallic": {
+          "type": "float",
+          "default": 0.0,
+          "prop": "Metallic"
+        },
+        "Roughness": {
+          "type": "float",
+          "default": 0.5,
+          "prop": "Roughness"
+        },
+        "UOffset": {
+          "type": "vec4",
+          "default": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "note": "u = dot(uv, UOffset.xy) + UOffset.w",
+          "prop": "UOffset"
+        },
+        "VOffset": {
+          "type": "vec4",
+          "default": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "note": "v = dot(uv, VOffset.xy) + VOffset.w",
+          "prop": "VOffset"
+        },
+        "sDiffMap_srgb": {
+          "type": "float",
+          "default": 1.0,
+          "note": "generated: 1 = diffuse texture is sRGB (texture XML), 0 = linear",
+          "prop": "sDiffMap_srgb"
+        },
+        "sNormalMap_srgb": {
+          "type": "float",
+          "default": 0.0,
+          "note": "generated: 1 = normal texture is sRGB, normally 0",
+          "prop": "sNormalMap_srgb"
+        }
+      },
+      "samplers": {
+        "diffuse": {
+          "prop": "sDiffMap",
+          "urhoUnit": "TU_DIFFUSE",
+          "defaultTexture": "white",
+          "srgbProp": "sDiffMap_srgb",
+          "define": "URHO_DIFFMAP"
+        },
+        "normal": {
+          "prop": "sNormalMap",
+          "urhoUnit": "TU_NORMAL",
+          "defaultTexture": "normal",
+          "srgbProp": "sNormalMap_srgb",
+          "define": "URHO_NORMALMAP",
+          "note": "technique default Textures/DefaultNormal.tga == builtin \"normal\""
+        }
+      },
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthWrite": true,
+          "blend": "none"
+        },
+        {
+          "phase": "forward-add",
+          "blend": "one/one",
+          "depthFunc": "equal"
+        },
+        {
+          "phase": "shadow-caster",
+          "cull": "front"
+        }
+      ],
+      "castShadowPass": true,
+      "notes": [
+        "Urho params Metallic/Roughness/MatSpecColor map to Cocos PBR; Urho squares roughness internally and Cocos does not reproduce that exactly",
+        "vertex colours are ignored (as in Urho PBR); define URHO_VERTEXCOLOR to multiply them in",
+        "URHO_ALPHAMASK (alpha < 0.5 discard) is available for ALPHAMASK techniques",
+        "needs tangents (w = handedness); fallback +X tangent if absent"
+      ]
+    },
+    "Techniques/PBR/PBRNoTextureAlpha.xml": {
+      "effect": "urho-pbr",
+      "effectPath": "effects/urho-pbr",
+      "technique": 1,
+      "techniqueName": "alpha",
+      "defines": {},
+      "uniforms": {
+        "MatDiffColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "prop": "MatDiffColor"
+        },
+        "MatSpecColor": {
+          "type": "vec4",
+          "default": [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "note": "Cocos specularIntensity = mean(rgb) (F0 = 0.08 * value)",
+          "prop": "MatSpecColor"
+        },
+        "MatEmissiveColor": {
+          "type": "vec4",
+          "default": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "note": "Urho vec3/Color; rgb used",
+          "prop": "MatEmissiveColor"
+        },
+        "MatEnvMapColor": {
+          "type": "vec4",
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "note": "accepted, unused (no env-cube technique in use)",
+          "prop": "MatEnvMapColor"
+        },
+        "Metallic": {
+          "type": "float",
+          "default": 0.0,
+          "prop": "Metallic"
+        },
+        "Roughness": {
+          "type": "float",
+          "default": 0.5,
+          "prop": "Roughness"
+        },
+        "UOffset": {
+          "type": "vec4",
+          "default": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "note": "u = dot(uv, UOffset.xy) + UOffset.w",
+          "prop": "UOffset"
+        },
+        "VOffset": {
+          "type": "vec4",
+          "default": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "note": "v = dot(uv, VOffset.xy) + VOffset.w",
+          "prop": "VOffset"
+        },
+        "sDiffMap_srgb": {
+          "type": "float",
+          "default": 1.0,
+          "note": "generated: 1 = diffuse texture is sRGB (texture XML), 0 = linear",
+          "prop": "sDiffMap_srgb"
+        },
+        "sNormalMap_srgb": {
+          "type": "float",
+          "default": 0.0,
+          "note": "generated: 1 = normal texture is sRGB, normally 0",
+          "prop": "sNormalMap_srgb"
+        }
+      },
+      "samplers": {},
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthWrite": false,
+          "blend": "src_alpha/one_minus_src_alpha"
+        },
+        {
+          "phase": "forward-add",
+          "blend": "src_alpha/one",
+          "depthFunc": "less_equal"
+        },
+        {
+          "phase": "shadow-caster",
+          "cull": "front"
+        }
+      ],
+      "castShadowPass": true,
+      "notes": [
+        "Urho params Metallic/Roughness/MatSpecColor map to Cocos PBR; Urho squares roughness internally and Cocos does not reproduce that exactly",
+        "vertex colours are ignored (as in Urho PBR); define URHO_VERTEXCOLOR to multiply them in",
+        "URHO_ALPHAMASK (alpha < 0.5 discard) is available for ALPHAMASK techniques",
+        "alpha = MatDiffColor.a; depthWrite off; the technique keeps a shadow pass like Urho"
+      ]
+    },
+    "Techniques/NoTextureUnlit.xml": {
+      "effect": "urho-unlit",
+      "effectPath": "effects/urho-unlit",
+      "technique": 0,
+      "techniqueName": "opaque",
+      "defines": {},
+      "uniforms": {
+        "MatDiffColor": {
+          "type": "vec4",
+          "default": [
+            0.6,
+            0.6,
+            0.6,
+            1
+          ],
+          "note": "technique default is 0.6 grey",
+          "prop": "MatDiffColor"
+        },
+        "UOffset": {
+          "type": "vec4",
+          "default": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "note": "u = dot(uv, UOffset.xy) + UOffset.w",
+          "prop": "UOffset"
+        },
+        "VOffset": {
+          "type": "vec4",
+          "default": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "note": "v = dot(uv, VOffset.xy) + VOffset.w",
+          "prop": "VOffset"
+        },
+        "sDiffMap_srgb": {
+          "type": "float",
+          "default": 1.0,
+          "note": "generated: 1 = diffuse texture is sRGB (texture XML), 0 = linear",
+          "prop": "sDiffMap_srgb"
+        }
+      },
+      "samplers": {},
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "back",
+          "depthWrite": true,
+          "blend": "none"
+        }
+      ],
+      "castShadowPass": false,
+      "notes": [
+        "no shadow pass (Urho NoTextureUnlit has none)"
+      ]
+    },
+    "Techniques/DiffUnlitParticleAdd.xml": {
+      "effect": "urho-unlit",
+      "effectPath": "effects/urho-unlit",
+      "technique": 2,
+      "techniqueName": "add",
+      "defines": {
+        "URHO_DIFFMAP": true,
+        "URHO_VERTEXCOLOR": true
+      },
+      "uniforms": {
+        "MatDiffColor": {
+          "type": "vec4",
+          "default": [
+            0.6,
+            0.6,
+            0.6,
+            1
+          ],
+          "note": "technique default is 0.6 grey",
+          "prop": "MatDiffColor"
+        },
+        "UOffset": {
+          "type": "vec4",
+          "default": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "note": "u = dot(uv, UOffset.xy) + UOffset.w",
+          "prop": "UOffset"
+        },
+        "VOffset": {
+          "type": "vec4",
+          "default": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "note": "v = dot(uv, VOffset.xy) + VOffset.w",
+          "prop": "VOffset"
+        },
+        "sDiffMap_srgb": {
+          "type": "float",
+          "default": 1.0,
+          "note": "generated: 1 = diffuse texture is sRGB (texture XML), 0 = linear",
+          "prop": "sDiffMap_srgb"
+        }
+      },
+      "samplers": {
+        "diffuse": {
+          "prop": "sDiffMap",
+          "urhoUnit": "TU_DIFFUSE",
+          "defaultTexture": "white",
+          "srgbProp": "sDiffMap_srgb",
+          "define": "URHO_DIFFMAP"
+        }
+      },
+      "passes": [
+        {
+          "phase": "default",
+          "cull": "none",
+          "depthWrite": false,
+          "blend": "one/one"
+        }
+      ],
+      "castShadowPass": false,
+      "notes": [
+        "used on a BillboardSet (KitchenFx glow): the host builds camera-facing quads with uv + a_color = billboard colour; colour = MatDiffColor * texture * vertex colour, added ONE/ONE",
+        "SoftParticleFadeScale is ignored (no soft particles)"
+      ]
+    }
+  },
+  "conventions": {
+    "space": "Cocos = Urho mirrored on Z. BLGL code runs in Urho space internally, so pass Urho-space uniform values unchanged (mesh_frame, hold_support, pump_data, ...).",
+    "values": "Uniform values are used as-is (UrhoX colours are linear; no linear:true conversion). Pass vectors/colours as Vec2/Vec3/Vec4 (not cc.Color, which is 8-bit and clamps to 0..1).",
+    "textures": "Set <sampler>_srgb = 1 when the bound texture is sRGB (Urho texture XML <srgb enable=\"true\"/>), else 0. Filter/wrap come from the Cocos texture itself (pit_height: bilinear + clamp).",
+    "cull": "Urho material cullMode CULL_CCW->back, CULL_CW->front, CULL_NONE->none: material.overridePipelineStates({ rasterizerState: { cullMode } }, 0) (and pass 1 = forward-add). shadowCullMode -> the shadow-caster pass (last pass), Cocos default front.",
+    "shadows": "Drawable castShadows -> MeshRenderer.shadowCastingMode ON/OFF; receiveShadows -> MeshRenderer.receiveShadow. Transparent BLGL techniques and urho-unlit have no shadow-caster pass.",
+    "depthBias": "not used by the game; Cocos WebGL never enables POLYGON_OFFSET_FILL, so rasterizer depthBias has no effect",
+    "surfaceShaderOverridesUrhoParams": "Once SetSurfaceShader succeeds, UrhoX ignores MatDiffColor/Metallic/... on that material; only BLGL uniforms apply."
+  }
+}

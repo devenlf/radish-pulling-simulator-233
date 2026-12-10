@@ -1,0 +1,11 @@
+app_id 1019074
+video_id 6047742
+orientation landscape
+promo.jpg https://img-tc.tapimg.com/market/images/b9bd2d782cee2c006df8376af2c4d9fc.jpg
+shot01.jpg https://img-tc.tapimg.com/market/images/c99e93238961fa60779114f8b817bfad.jpg
+shot02.jpg https://img-tc.tapimg.com/market/images/da3daeb74d29fc2d2b5e7bab4c3114ed.jpg
+shot03.jpg https://img-tc.tapimg.com/market/images/a52ed19fbcc379d7e1137adc8fc369d6.jpg
+shot04.jpg https://img-tc.tapimg.com/market/images/9b4cd223ce0e15e23a1ef7af0f8668fd.jpg
+shot05.jpg https://img-tc.tapimg.com/market/images/70c1bdc0d4afed89e8200a7fc1c29919.jpg
+shot06.jpg https://img-tc.tapimg.com/market/images/a230ca44805f3198307c758548339df8.jpg
+icon-store https://img-tc.tapimg.com/market/images/d38a6fa69eb43b1ae97c77e0e651d55a.png

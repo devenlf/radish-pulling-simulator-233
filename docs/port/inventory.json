@@ -1,0 +1,734 @@
+{
+ "source": "../拔萝卜模拟器（TapTap原版）",
+ "modules": [
+  {
+   "path": "Game/Assets.lua",
+   "lines": 24,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Audio.lua",
+   "lines": 39,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/CarrotTraits.lua",
+   "lines": 16,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/CoinRewardView.lua",
+   "lines": 92,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Config.lua",
+   "lines": 3,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/ControlLayout.lua",
+   "lines": 72,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/CropQuery.lua",
+   "lines": 87,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Domain.lua",
+   "lines": 538,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/EconomyMigration.lua",
+   "lines": 46,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Environment.lua",
+   "lines": 82,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/FarmUI.lua",
+   "lines": 73,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/GateGuide.lua",
+   "lines": 149,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/HarvestFeel.lua",
+   "lines": 34,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/HarvestInput.lua",
+   "lines": 32,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/HarvestTarget.lua",
+   "lines": 24,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/InteractionRange.lua",
+   "lines": 20,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Leaderboard.lua",
+   "lines": 259,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/LivingHUD.lua",
+   "lines": 51,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/LivingWorld.lua",
+   "lines": 282,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/LooseIndex.lua",
+   "lines": 72,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/MobileHUD.lua",
+   "lines": 280,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Modes.lua",
+   "lines": 47,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Monitoring.lua",
+   "lines": 181,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/MonitoringConfig.lua",
+   "lines": 15,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Performance.lua",
+   "lines": 24,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Player.lua",
+   "lines": 104,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Profile.lua",
+   "lines": 63,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/ProgressView.lua",
+   "lines": 162,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/RewardAds.lua",
+   "lines": 291,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/RewardUI.lua",
+   "lines": 123,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Save.lua",
+   "lines": 51,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Store.lua",
+   "lines": 26,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Supplies.lua",
+   "lines": 234,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/SupplyHUD.lua",
+   "lines": 36,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/SupplyWorld.lua",
+   "lines": 236,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Tutorial.lua",
+   "lines": 145,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/TutorialRuntime.lua",
+   "lines": 43,
+   "engine": false,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/TutorialView.lua",
+   "lines": 130,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/Views.lua",
+   "lines": 514,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "Game/World.lua",
+   "lines": 759,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "main.lua",
+   "lines": 371,
+   "engine": true,
+   "saveMigration": false
+  },
+  {
+   "path": "sdk/GameAlgo.lua",
+   "lines": 2229,
+   "engine": true,
+   "saveMigration": false
+  }
+ ],
+ "unreachableModules": [
+  "Build/export_ui.lua",
+  "Tests/acceptance.lua",
+  "Tests/classic_rewards_acceptance.lua",
+  "Tests/coin_rewards_acceptance.lua",
+  "Tests/coin_rewards_sale_visual.lua",
+  "Tests/feedback_fixes.lua",
+  "Tests/gate_guide_acceptance.lua",
+  "Tests/gate_guide_visual.lua",
+  "Tests/harvest_feel_acceptance.lua",
+  "Tests/harvest_feel_visual.lua",
+  "Tests/interaction_acceptance.lua",
+  "Tests/interaction_visual.lua",
+  "Tests/length_visual.lua",
+  "Tests/living_acceptance.lua",
+  "Tests/living_held_visual.lua",
+  "Tests/living_stunned_visual.lua",
+  "Tests/living_visual.lua",
+  "Tests/mobile_acceptance.lua",
+  "Tests/monitoring_acceptance.lua",
+  "Tests/performance.lua",
+  "Tests/player_feedback_acceptance.lua",
+  "Tests/progression_acceptance.lua",
+  "Tests/reward_preview_boom.lua",
+  "Tests/reward_preview_coins.lua",
+  "Tests/reward_preview_hud.lua",
+  "Tests/supplies_acceptance.lua",
+  "Tests/supplies_rules.lua",
+  "Tests/tutorial_acceptance.lua",
+  "Tests/tutorial_rewards_acceptance.lua",
+  "Tests/tutorial_visual.lua",
+  "Tests/visual.lua",
+  "sdk/DDA.lua",
+  "sdk/HttpTransport.lua",
+  "sdk/LuaScriptRuntime.lua",
+  "sdk/MakerAutoStorage.lua",
+  "sdk/Sha256.lua"
+ ],
+ "externalRequires": {
+  "urhox-libs/UI": 10,
+  "urhox-libs/Platform/PlatformUtils": 1,
+  "cjson": 1
+ },
+ "assets": {
+  "Materials/Farm/Ground.xml": {
+   "how": "exact",
+   "size": 229
+  },
+  "Textures/Farm/grass.png": {
+   "how": "linked",
+   "size": 3841119
+  },
+  "Textures/Farm/soil.png": {
+   "how": "linked",
+   "size": 3600420
+  },
+  "audio/harvest_pop.wav": {
+   "how": "exact",
+   "size": 14156
+  },
+  "audio/harvest_tug.wav": {
+   "how": "exact",
+   "size": 9304
+  },
+  "model/CarrotSoft/Materials/CarrotSoft.xml": {
+   "how": "exact",
+   "size": 131
+  },
+  "model/CarrotSoft/Meshes/long.mdl": {
+   "how": "exact",
+   "size": 33270
+  },
+  "model/CarrotSoft/Meshes/long_far.mdl": {
+   "how": "exact",
+   "size": 15162
+  },
+  "model/CarrotSoft/Meshes/normal.mdl": {
+   "how": "exact",
+   "size": 33270
+  },
+  "model/CarrotSoft/Meshes/normal_far.mdl": {
+   "how": "exact",
+   "size": 15102
+  },
+  "model/CarrotSoft/Meshes/short.mdl": {
+   "how": "exact",
+   "size": 33270
+  },
+  "model/CarrotSoft/Meshes/short_far.mdl": {
+   "how": "exact",
+   "size": 15102
+  },
+  "models/M01_carrot/Materials/tripo_material_265ae0cf-b297-463c-ad2f-69cb418a8972.xml": {
+   "how": "exact",
+   "size": 520
+  },
+  "models/M01_carrot/Meshes/M01_carrot.mdl": {
+   "how": "exact",
+   "size": 31230
+  },
+  "models/M01_carrot/Textures/tripo_material_265ae0cf-b297-463c-ad2f-69cb418a8972_D.png": {
+   "how": "linked",
+   "size": 234580
+  },
+  "models/M01_carrot/Textures/tripo_material_265ae0cf-b297-463c-ad2f-69cb418a8972_N.png": {
+   "how": "linked",
+   "size": 156431
+  },
+  "models/M02_living/Materials/tripo_material_abbd3fc8-6b36-4e93-9e56-204bf2aeaadc.xml": {
+   "how": "exact",
+   "size": 520
+  },
+  "models/M02_living/Meshes/M02_living.mdl": {
+   "how": "exact",
+   "size": 147210
+  },
+  "models/M02_living/Textures/tripo_material_abbd3fc8-6b36-4e93-9e56-204bf2aeaadc_D.png": {
+   "how": "linked",
+   "size": 840347
+  },
+  "models/M02_living/Textures/tripo_material_abbd3fc8-6b36-4e93-9e56-204bf2aeaadc_N.png": {
+   "how": "linked",
+   "size": 579525
+  },
+  "models/M03_explosive/Materials/tripo_material_f2d7ef6b-423b-4f99-a645-abb67aa50eb3.xml": {
+   "how": "exact",
+   "size": 526
+  },
+  "models/M03_explosive/Meshes/M03_explosive.mdl": {
+   "how": "exact",
+   "size": 144180
+  },
+  "models/M03_explosive/Textures/tripo_material_f2d7ef6b-423b-4f99-a645-abb67aa50eb3_D.png": {
+   "how": "linked",
+   "size": 1013773
+  },
+  "models/M03_explosive/Textures/tripo_material_f2d7ef6b-423b-4f99-a645-abb67aa50eb3_N.png": {
+   "how": "linked",
+   "size": 487972
+  },
+  "models/M04_garden_glove/Materials/tripo_material_38d849cb-238d-4d8b-acf0-b9352ee5cb7d.xml": {
+   "how": "exact",
+   "size": 532
+  },
+  "models/M04_garden_glove/Meshes/M04_garden_glove.mdl": {
+   "how": "exact",
+   "size": 165234
+  },
+  "models/M04_garden_glove/Textures/tripo_material_38d849cb-238d-4d8b-acf0-b9352ee5cb7d_D.png": {
+   "how": "linked",
+   "size": 919750
+  },
+  "models/M04_garden_glove/Textures/tripo_material_38d849cb-238d-4d8b-acf0-b9352ee5cb7d_N.png": {
+   "how": "linked",
+   "size": 425141
+  },
+  "models/M05_fork/Materials/tripo_material_22e8732b-8ddd-4e83-bd0e-e12cf8428169.xml": {
+   "how": "exact",
+   "size": 516
+  },
+  "models/M05_fork/Meshes/M05_fork.mdl": {
+   "how": "exact",
+   "size": 89862
+  },
+  "models/M05_fork/Textures/tripo_material_22e8732b-8ddd-4e83-bd0e-e12cf8428169_D.png": {
+   "how": "linked",
+   "size": 885849
+  },
+  "models/M05_fork/Textures/tripo_material_22e8732b-8ddd-4e83-bd0e-e12cf8428169_N.png": {
+   "how": "linked",
+   "size": 429316
+  },
+  "models/M06_vacuum/Materials/tripo_material_0e391c15-815b-448d-abf0-bf327afa3bf2.xml": {
+   "how": "exact",
+   "size": 520
+  },
+  "models/M06_vacuum/Meshes/M06_vacuum.mdl": {
+   "how": "exact",
+   "size": 152682
+  },
+  "models/M06_vacuum/Textures/tripo_material_0e391c15-815b-448d-abf0-bf327afa3bf2_D.png": {
+   "how": "linked",
+   "size": 1032785
+  },
+  "models/M06_vacuum/Textures/tripo_material_0e391c15-815b-448d-abf0-bf327afa3bf2_N.png": {
+   "how": "linked",
+   "size": 331381
+  },
+  "models/M07_launcher/Materials/tripo_material_ed816e48-faf5-473d-9463-a9b4f4e48129.xml": {
+   "how": "exact",
+   "size": 524
+  },
+  "models/M07_launcher/Meshes/M07_launcher.mdl": {
+   "how": "exact",
+   "size": 139050
+  },
+  "models/M07_launcher/Textures/tripo_material_ed816e48-faf5-473d-9463-a9b4f4e48129_D.png": {
+   "how": "linked",
+   "size": 927269
+  },
+  "models/M07_launcher/Textures/tripo_material_ed816e48-faf5-473d-9463-a9b4f4e48129_N.png": {
+   "how": "linked",
+   "size": 444803
+  },
+  "models/M08_crate/Materials/tripo_material_c1a1285d-df75-4745-821b-d5ce218d20e5.xml": {
+   "how": "exact",
+   "size": 518
+  },
+  "models/M08_crate/Meshes/M08_crate.mdl": {
+   "how": "exact",
+   "size": 175776
+  },
+  "models/M08_crate/Textures/tripo_material_c1a1285d-df75-4745-821b-d5ce218d20e5_D.png": {
+   "how": "linked",
+   "size": 1303968
+  },
+  "models/M08_crate/Textures/tripo_material_c1a1285d-df75-4745-821b-d5ce218d20e5_N.png": {
+   "how": "linked",
+   "size": 420403
+  },
+  "models/M09_robot/Materials/tripo_material_a661f285-adae-4f66-885d-869fc3ecc6c6.xml": {
+   "how": "exact",
+   "size": 518
+  },
+  "models/M09_robot/Meshes/M09_robot.mdl": {
+   "how": "exact",
+   "size": 167880
+  },
+  "models/M09_robot/Textures/tripo_material_a661f285-adae-4f66-885d-869fc3ecc6c6_D.png": {
+   "how": "linked",
+   "size": 1129889
+  },
+  "models/M09_robot/Textures/tripo_material_a661f285-adae-4f66-885d-869fc3ecc6c6_N.png": {
+   "how": "linked",
+   "size": 314938
+  },
+  "models/M10_station/Materials/tripo_material_38d88cb9-10ec-4ed9-9526-e81dbfa13280.xml": {
+   "how": "exact",
+   "size": 522
+  },
+  "models/M10_station/Meshes/M10_station.mdl": {
+   "how": "exact",
+   "size": 157170
+  },
+  "models/M10_station/Textures/tripo_material_38d88cb9-10ec-4ed9-9526-e81dbfa13280_D.png": {
+   "how": "linked",
+   "size": 1183717
+  },
+  "models/M10_station/Textures/tripo_material_38d88cb9-10ec-4ed9-9526-e81dbfa13280_N.png": {
+   "how": "linked",
+   "size": 520379
+  },
+  "models/M11_totem/Materials/tripo_material_96101d6b-e3ab-4391-805d-3288e47bdfc9.xml": {
+   "how": "exact",
+   "size": 518
+  },
+  "models/M11_totem/Meshes/M11_totem.mdl": {
+   "how": "exact",
+   "size": 145074
+  },
+  "models/M11_totem/Textures/tripo_material_96101d6b-e3ab-4391-805d-3288e47bdfc9_D.png": {
+   "how": "linked",
+   "size": 1244344
+  },
+  "models/M11_totem/Textures/tripo_material_96101d6b-e3ab-4391-805d-3288e47bdfc9_N.png": {
+   "how": "linked",
+   "size": 854416
+  },
+  "models/M12_fountain/Materials/tripo_material_6da9755b-f4dd-4c4c-93a5-8dc5b22fe100.xml": {
+   "how": "exact",
+   "size": 524
+  },
+  "models/M12_fountain/Meshes/M12_fountain.mdl": {
+   "how": "exact",
+   "size": 157230
+  },
+  "models/M12_fountain/Textures/tripo_material_6da9755b-f4dd-4c4c-93a5-8dc5b22fe100_D.png": {
+   "how": "linked",
+   "size": 1001802
+  },
+  "models/M12_fountain/Textures/tripo_material_6da9755b-f4dd-4c4c-93a5-8dc5b22fe100_N.png": {
+   "how": "linked",
+   "size": 567765
+  },
+  "models/M13_chest/Materials/tripo_material_8d151862-20c4-4dbb-87fa-9ef3f73a104e.xml": {
+   "how": "exact",
+   "size": 518
+  },
+  "models/M13_chest/Meshes/M13_chest.mdl": {
+   "how": "exact",
+   "size": 157332
+  },
+  "models/M13_chest/Textures/tripo_material_8d151862-20c4-4dbb-87fa-9ef3f73a104e_D.png": {
+   "how": "linked",
+   "size": 1100932
+  },
+  "models/M13_chest/Textures/tripo_material_8d151862-20c4-4dbb-87fa-9ef3f73a104e_N.png": {
+   "how": "linked",
+   "size": 587127
+  },
+  "models/M14_barn/Materials/tripo_material_cabb9ffb-1e0b-429b-a975-3d1de24bd601.xml": {
+   "how": "exact",
+   "size": 516
+  },
+  "models/M14_barn/Meshes/M14_barn.mdl": {
+   "how": "exact",
+   "size": 160260
+  },
+  "models/M14_barn/Textures/tripo_material_cabb9ffb-1e0b-429b-a975-3d1de24bd601_D.png": {
+   "how": "linked",
+   "size": 1135675
+  },
+  "models/M14_barn/Textures/tripo_material_cabb9ffb-1e0b-429b-a975-3d1de24bd601_N.png": {
+   "how": "linked",
+   "size": 315638
+  },
+  "models/M16_oak/Materials/tripo_material_978ade92-ce26-4376-b67a-90fde21a1b86.xml": {
+   "how": "exact",
+   "size": 514
+  },
+  "models/M16_oak/Meshes/M16_oak.mdl": {
+   "how": "exact",
+   "size": 233208
+  },
+  "models/M16_oak/Textures/tripo_material_978ade92-ce26-4376-b67a-90fde21a1b86_D.png": {
+   "how": "linked",
+   "size": 1386320
+  },
+  "models/M16_oak/Textures/tripo_material_978ade92-ce26-4376-b67a-90fde21a1b86_N.png": {
+   "how": "linked",
+   "size": 478698
+  },
+  "models/M17_cliff/Materials/tripo_material_9d6916ca-b15b-44e8-9b59-c7fcac5c549e.xml": {
+   "how": "exact",
+   "size": 518
+  },
+  "models/M17_cliff/Meshes/M17_cliff.mdl": {
+   "how": "exact",
+   "size": 148926
+  },
+  "models/M17_cliff/Textures/tripo_material_9d6916ca-b15b-44e8-9b59-c7fcac5c549e_D.png": {
+   "how": "linked",
+   "size": 1196130
+  },
+  "models/M17_cliff/Textures/tripo_material_9d6916ca-b15b-44e8-9b59-c7fcac5c549e_N.png": {
+   "how": "linked",
+   "size": 931513
+  },
+  "models/M18_grass/Materials/tripo_material_d93e5fcd-16b2-4333-a8ea-d8400be34f65.xml": {
+   "how": "exact",
+   "size": 518
+  },
+  "models/M18_grass/Meshes/M18_grass.mdl": {
+   "how": "exact",
+   "size": 206322
+  },
+  "models/M18_grass/Meshes/M18_grass_low.mdl": {
+   "how": "exact",
+   "size": 22110
+  },
+  "models/M18_grass/Textures/tripo_material_d93e5fcd-16b2-4333-a8ea-d8400be34f65_D.png": {
+   "how": "linked",
+   "size": 331461
+  },
+  "models/M18_grass/Textures/tripo_material_d93e5fcd-16b2-4333-a8ea-d8400be34f65_N.png": {
+   "how": "linked",
+   "size": 92076
+  },
+  "models/M19_oak/Materials/tripo_material_4a7b3454-4c49-4d41-b30b-86a98e64fba4.xml": {
+   "how": "exact",
+   "size": 514
+  },
+  "models/M19_oak/Meshes/M19_oak.mdl": {
+   "how": "exact",
+   "size": 1285644
+  },
+  "models/M19_oak/Meshes/M19_oak_low.mdl": {
+   "how": "exact",
+   "size": 347130
+  },
+  "models/M19_oak/Textures/tripo_material_4a7b3454-4c49-4d41-b30b-86a98e64fba4_D.png": {
+   "how": "linked",
+   "size": 1399343
+  },
+  "models/M19_oak/Textures/tripo_material_4a7b3454-4c49-4d41-b30b-86a98e64fba4_N.png": {
+   "how": "linked",
+   "size": 407725
+  },
+  "ui/shared/images/icons-atlas.png": {
+   "how": "exact",
+   "size": 1652230
+  }
+ },
+ "unreferencedAssets": [
+  ".luarc.json",
+  "Shaders/BLGL/CarrotSoft.shader",
+  "Shaders/BLGL/FarmGround.shader",
+  "Textures/Farm/grass.xml",
+  "Textures/Farm/soil.xml",
+  "audio/farm_loop.wav",
+  "audio/jump.wav",
+  "audio/pickup.wav",
+  "audio/pull.wav",
+  "audio/sale.wav",
+  "models/M01_carrot/Textures/tripo_material_265ae0cf-b297-463c-ad2f-69cb418a8972_D.xml",
+  "models/M01_carrot/Textures/tripo_material_265ae0cf-b297-463c-ad2f-69cb418a8972_N.xml",
+  "models/M02_living/Textures/tripo_material_abbd3fc8-6b36-4e93-9e56-204bf2aeaadc_D.xml",
+  "models/M02_living/Textures/tripo_material_abbd3fc8-6b36-4e93-9e56-204bf2aeaadc_N.xml",
+  "models/M03_explosive/Textures/tripo_material_f2d7ef6b-423b-4f99-a645-abb67aa50eb3_D.xml",
+  "models/M03_explosive/Textures/tripo_material_f2d7ef6b-423b-4f99-a645-abb67aa50eb3_N.xml",
+  "models/M04_garden_glove/Textures/tripo_material_38d849cb-238d-4d8b-acf0-b9352ee5cb7d_D.xml",
+  "models/M04_garden_glove/Textures/tripo_material_38d849cb-238d-4d8b-acf0-b9352ee5cb7d_N.xml",
+  "models/M05_fork/Textures/tripo_material_22e8732b-8ddd-4e83-bd0e-e12cf8428169_D.xml",
+  "models/M05_fork/Textures/tripo_material_22e8732b-8ddd-4e83-bd0e-e12cf8428169_N.xml",
+  "models/M06_vacuum/Textures/tripo_material_0e391c15-815b-448d-abf0-bf327afa3bf2_D.xml",
+  "models/M06_vacuum/Textures/tripo_material_0e391c15-815b-448d-abf0-bf327afa3bf2_N.xml",
+  "models/M07_launcher/Textures/tripo_material_ed816e48-faf5-473d-9463-a9b4f4e48129_D.xml",
+  "models/M07_launcher/Textures/tripo_material_ed816e48-faf5-473d-9463-a9b4f4e48129_N.xml",
+  "models/M08_crate/Textures/tripo_material_c1a1285d-df75-4745-821b-d5ce218d20e5_D.xml",
+  "models/M08_crate/Textures/tripo_material_c1a1285d-df75-4745-821b-d5ce218d20e5_N.xml",
+  "models/M09_robot/Textures/tripo_material_a661f285-adae-4f66-885d-869fc3ecc6c6_D.xml",
+  "models/M09_robot/Textures/tripo_material_a661f285-adae-4f66-885d-869fc3ecc6c6_N.xml",
+  "models/M10_station/Textures/tripo_material_38d88cb9-10ec-4ed9-9526-e81dbfa13280_D.xml",
+  "models/M10_station/Textures/tripo_material_38d88cb9-10ec-4ed9-9526-e81dbfa13280_N.xml",
+  "models/M11_totem/Textures/tripo_material_96101d6b-e3ab-4391-805d-3288e47bdfc9_D.xml",
+  "models/M11_totem/Textures/tripo_material_96101d6b-e3ab-4391-805d-3288e47bdfc9_N.xml",
+  "models/M12_fountain/Textures/tripo_material_6da9755b-f4dd-4c4c-93a5-8dc5b22fe100_D.xml",
+  "models/M12_fountain/Textures/tripo_material_6da9755b-f4dd-4c4c-93a5-8dc5b22fe100_N.xml",
+  "models/M13_chest/Textures/tripo_material_8d151862-20c4-4dbb-87fa-9ef3f73a104e_D.xml",
+  "models/M13_chest/Textures/tripo_material_8d151862-20c4-4dbb-87fa-9ef3f73a104e_N.xml",
+  "models/M14_barn/Textures/tripo_material_cabb9ffb-1e0b-429b-a975-3d1de24bd601_D.xml",
+  "models/M14_barn/Textures/tripo_material_cabb9ffb-1e0b-429b-a975-3d1de24bd601_N.xml",
+  "models/M15_carrot/Materials/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8.xml",
+  "models/M15_carrot/Meshes/M15_carrot.mdl",
+  "models/M15_carrot/Meshes/M15_carrot_far.mdl",
+  "models/M15_carrot/Meshes/M15_carrot_low.mdl",
+  "models/M15_carrot/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_D.png",
+  "models/M15_carrot/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_D.xml",
+  "models/M15_carrot/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_N.png",
+  "models/M15_carrot/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_N.xml",
+  "models/M15_carrot_long/Materials/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8.xml",
+  "models/M15_carrot_long/Meshes/M15_carrot_long.mdl",
+  "models/M15_carrot_long/Meshes/M15_carrot_long_far.mdl",
+  "models/M15_carrot_long/Meshes/M15_carrot_long_low.mdl",
+  "models/M15_carrot_long/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_D.png",
+  "models/M15_carrot_long/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_D.xml",
+  "models/M15_carrot_long/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_N.png",
+  "models/M15_carrot_long/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_N.xml",
+  "models/M15_carrot_short/Materials/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8.xml",
+  "models/M15_carrot_short/Meshes/M15_carrot_short.mdl",
+  "models/M15_carrot_short/Meshes/M15_carrot_short_far.mdl",
+  "models/M15_carrot_short/Meshes/M15_carrot_short_low.mdl",
+  "models/M15_carrot_short/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_D.png",
+  "models/M15_carrot_short/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_D.xml",
+  "models/M15_carrot_short/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_N.png",
+  "models/M15_carrot_short/Textures/tripo_material_b539cc38-8399-4fdb-93b8-d66321c20cb8_N.xml",
+  "models/M16_oak/Textures/tripo_material_978ade92-ce26-4376-b67a-90fde21a1b86_D.xml",
+  "models/M16_oak/Textures/tripo_material_978ade92-ce26-4376-b67a-90fde21a1b86_N.xml",
+  "models/M17_cliff/Textures/tripo_material_9d6916ca-b15b-44e8-9b59-c7fcac5c549e_D.xml",
+  "models/M17_cliff/Textures/tripo_material_9d6916ca-b15b-44e8-9b59-c7fcac5c549e_N.xml",
+  "models/M18_grass/Textures/tripo_material_d93e5fcd-16b2-4333-a8ea-d8400be34f65_D.xml",
+  "models/M18_grass/Textures/tripo_material_d93e5fcd-16b2-4333-a8ea-d8400be34f65_N.xml",
+  "models/M19_oak/Textures/tripo_material_4a7b3454-4c49-4d41-b30b-86a98e64fba4_D.xml",
+  "models/M19_oak/Textures/tripo_material_4a7b3454-4c49-4d41-b30b-86a98e64fba4_N.xml",
+  "sdk/README.md",
+  "ui/complete.ui.json",
+  "ui/confirm.ui.json",
+  "ui/hud.ui.json",
+  "ui/main.ui.json",
+  "ui/map.ui.json",
+  "ui/pause.ui.json",
+  "ui/robot.ui.json",
+  "ui/sale.ui.json",
+  "ui/settings.ui.json",
+  "ui/tools.ui.json",
+  "ui/upgrade.ui.json"
+ ]
+}

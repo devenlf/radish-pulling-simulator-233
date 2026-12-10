@@ -1,0 +1,22 @@
+bullet.js  built 2026-12-05T00:06:41Z
+bullet     2.86.1 (https://github.com/bulletphysics/bullet3/archive/refs/tags/2.86.1.tar.gz, sha256 c058b2e4321ba6adaa656976c1a138c07b18fc03b29f5b82880d5d8228fbf059), unpatched, single precision
+emcc       emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 5.0.7 (263db4cffa6f9fc2ec514a70abac81362ea41849)
+cxxflags   -Os -std=c++11 -DNDEBUG -DBT_NO_PROFILE=1 -fno-exceptions -fno-rtti -mno-simd128 -Wno-unused-but-set-variable -Wno-deprecated-declarations -Wno-unused-variable -Wno-shadow
+ldflags    -Os -sMODULARIZE=1 -sEXPORT_NAME=createBulletPhysics -sEXPORT_ES6=0 -sSINGLE_FILE=1 -sSINGLE_FILE_BINARY_ENCODE=0 -sENVIRONMENT=web,node -sMIN_CHROME_VERSION=80 -sMIN_SAFARI_VERSION=150000 -sMIN_FIREFOX_VERSION=68 -sWASM_BIGINT=0 -sSUPPORT_LONGJMP=0 -sDISABLE_EXCEPTION_CATCHING=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=16MB -sSTACK_SIZE=512KB -sFILESYSTEM=0 -sEXIT_RUNTIME=0 -sNODEJS_CATCH_EXIT=0 -sNODEJS_CATCH_REJECTION=0 -sDYNAMIC_EXECUTION=0 -sTEXTDECODER=2 -sEXPORTED_FUNCTIONS=_phys_scratch,_phys_hits_ptr,_phys_world_new,_phys_world_free,_phys_set_gravity,_phys_step,_phys_stats,_phys_mesh_begin,_phys_mesh_end,_phys_mesh_free,_phys_body_new,_phys_body_free,_phys_body_set_transform,_phys_body_get_transform,_phys_body_set_layer_mask,_phys_body_set_factors,_phys_body_clear_shapes,_phys_body_add_box,_phys_body_add_sphere,_phys_body_add_capsule,_phys_body_add_cylinder,_phys_body_add_trimesh,_phys_kcc_new,_phys_kcc_free,_phys_kcc_set_params,_phys_kcc_set_layer_mask,_phys_kcc_set_walk,_phys_kcc_jump,_phys_kcc_apply_impulse,_phys_kcc_on_ground,_phys_kcc_can_jump,_phys_kcc_set_linear_velocity,_phys_kcc_get_linear_velocity,_phys_kcc_set_angular_velocity,_phys_kcc_get_angular_velocity,_phys_kcc_warp,_phys_kcc_get_position,_phys_raycast_single,_phys_raycast_all,_malloc,_free -sEXPORTED_RUNTIME_METHODS=HEAPF32,HEAP32 -Wl,--gc-sections --extern-post-js runtime/physics/post.js --no-entry
+opt        -Os (measured 2026-12-05, KCC circle on 5000 tris, Node 26 / V8: -O3 532655 B, gzip 214352, ~12.9 us/step;
+           -Os 428907 B, gzip 184094, ~11.7 us/step; -Oz 345899 B, gzip 150992, ~18.5 us/step; -Os -flto 428294 B)
+sources    111 Bullet .cpp (LinearMath, BulletCollision/{BroadphaseCollision,CollisionDispatch,CollisionShapes,NarrowPhaseCollision}, BulletDynamics/{Dynamics,ConstraintSolver,Character}) + runtime/physics/glue.cpp
+glue.cpp   sha256 2fee09648d8e84e32178e3f1a24559a1282ab02d5890e9ade04afddfced7b6b2
+size       bullet.js 428919 B, gzip -9 184237 B
+bullet.js  sha256 a01e03659b41f17943a7989d5d9b815be82d8216b1d08129425f547491322564
+bullet.js 428919 B = glue 12983 B + wasm 311950 B (base64 415936 B)
+ok   wasm validates with MVP + {sign-ext, mutable-globals, nontrapping-float-to-int, bulk-memory, bulk-memory-opt}; features in use: sign-ext, nontrapping-float-to-int
+ok   no i64 in 45 imports/exports (WASM_BIGINT=0 legalized)
+ok   no wasm EH instructions
+ok   no wasm SIMD instructions
+ok   wasm imports: __abort_js, _emscripten_resize_heap; no exception / longjmp helpers
+ok   JS glue needs no lowering for chrome80/safari15 (esbuild re-transpile is a no-op)
+ok   glue references no known post-Chrome-80 runtime APIs
+ok   no ES-module syntax (classic script + CommonJS)
+ok   publishes window.createBulletPhysics (post.js)
+VERIFY PASSED

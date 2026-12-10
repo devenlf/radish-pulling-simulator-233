@@ -1,0 +1,25 @@
+{
+  "name": "radish-pulling-simulator-233",
+  "version": "0.1.0",
+  "private": true,
+  "uuid": "f188e694-cd6c-4b66-a7c3-625cb9cff9e2",
+  "creator": {
+    "version": "3.8.8"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node tools/test.mjs",
+    "port:inventory": "python3 -I tools/port/inventory.py",
+    "port:lua-baseline": "python3 -I tools/port/lua_baseline.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "puppeteer-core": "^24.43.1",
+    "three": "^0.170.0",
+    "typescript": "~5.9.3"
+  },
+  "dependencies": {
+    "yoga-layout": "^3.2.1"
+  }
+}

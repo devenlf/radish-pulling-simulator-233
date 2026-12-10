@@ -1,0 +1,102 @@
+{
+ "lua": "Lua 5.4.5  Copyright (C) 1994-2023 Lua.org, PUC-Rio",
+ "source": "../拔萝卜模拟器（TapTap原版）",
+ "results": [
+  {
+   "test": "carrot_length_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.01
+  },
+  {
+   "test": "classic_rewards_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.01
+  },
+  {
+   "test": "domain_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.02
+  },
+  {
+   "test": "harvest_feel_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.01
+  },
+  {
+   "test": "harvest_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.01
+  },
+  {
+   "test": "interaction_range_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "test": "inventory_ads_spec.lua",
+   "status": "failing",
+   "error": "tests/inventory_ads_spec.lua:94: assertion failed!",
+   "seconds": 0.01
+  },
+  {
+   "test": "mobile_layout_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "test": "monitoring.lua",
+   "status": "failing",
+   "error": "tests/monitoring.lua:8: eligible supply accepted",
+   "seconds": 0.01
+  },
+  {
+   "test": "performance2_bench.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.73
+  },
+  {
+   "test": "performance2_spec.lua",
+   "status": "failing",
+   "error": "scripts/Game/World.lua:271: attempt to index a nil value (field 'livingGame')",
+   "seconds": 0.54
+  },
+  {
+   "test": "performance_bench.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.15
+  },
+  {
+   "test": "performance_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.02
+  },
+  {
+   "test": "progression_spec.lua",
+   "status": "failing",
+   "error": "tests/progression_spec.lua:17: assertion failed!",
+   "seconds": 0.01
+  },
+  {
+   "test": "start_flow_spec.lua",
+   "status": "failing",
+   "error": "tests/start_flow_spec.lua:34: assertion failed!",
+   "seconds": 0.01
+  },
+  {
+   "test": "tutorial_spec.lua",
+   "status": "pass",
+   "error": "",
+   "seconds": 0.01
+  }
+ ]
+}

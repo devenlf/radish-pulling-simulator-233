@@ -1,0 +1,342 @@
+#!/usr/bin/env node
+'use strict';
+
+// Unix runtime. Windows uses 233.ps1. Keep command names, state files and API
+// payloads compatible so projects can be used from either operating system.
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const net = require('node:net');
+const crypto = require('node:crypto');
+const zlib = require('node:zlib');
+const cp = require('node:child_process');
+const readline = require('node:readline/promises');
+const http = require('node:http');
+
+const VERSION = '0.2.21';
+let BASE = 'https://developer-api.mgsapi.online', AGENT_BASE = 'https://wstatic-01-ali.233leyuan.com/common/skills/creator';
+let AUTH_URL = 'https://portal.ark.online/#/ai-auth', WORKS_URL = 'https://portal.ark.online/#/publish/works';
+let IAP_SKILL_URL = 'https://wstatic-01-ali.233leyuan.com/common/skills/iap/skill.md', IAA_SKILL_URL = 'https://wstatic-01-ali.233leyuan.com/common/skills/iaa/skill.md';
+let SENSITIVE_WORD_SKILL_URL = 'https://wstatic-01-ali.233leyuan.com/common/skills/sensitive-word/skill.md';
+let LOCALIZATION_SKILL_URL = 'https://wstatic-01-ali.233leyuan.com/common/skills/localization/skill.md';
+const ROOT = process.env.ARK_PROJECT_STATE_DIR || '.233-agent';
+const AUTH_DIR = process.env.ARK_AUTH_DIR ? path.resolve(process.env.ARK_AUTH_DIR) : path.join(os.homedir(), '.233-agent');
+const MANIFEST = process.env.ARK_MANIFEST || 'publish.json';
+const PROJECT_FILE = process.env.ARK_PROJECT_FILE || path.join(ROOT, 'game.json');
+const TOKEN = path.join(AUTH_DIR, 'token'), REFRESH = path.join(AUTH_DIR, 'refresh-token'), TOKEN_META = path.join(AUTH_DIR, 'token-meta.json');
+const exists = fs.existsSync, mkdir = p => fs.mkdirSync(p, { recursive: true });
+const read = p => fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
+const write = (p, s) => { mkdir(path.dirname(path.resolve(p))); fs.writeFileSync(p, s, 'utf8'); };
+const json = p => { try { return JSON.parse(read(p)); } catch { throw Error(`invalid JSON: ${p}`); } };
+const writeJson = (p, v) => write(p, JSON.stringify(v, null, 2) + '\n');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+if (exists(path.join(ROOT, 'publish.env'))) for (const line of read(path.join(ROOT, 'publish.env')).split(/\r?\n/)) {
+  const m = line.match(/^(ARK_BASE|ARK_AGENT_BASE|ARK_AUTH_URL|ARK_WORKS_URL|ARK_IAP_SKILL_URL|ARK_IAA_SKILL_URL|ARK_SENSITIVE_WORD_SKILL_URL|ARK_LOCALIZATION_SKILL_URL)=(.*)$/); if (!m) continue;
+  ({ ARK_BASE: v => BASE=v, ARK_AGENT_BASE: v => AGENT_BASE=v, ARK_AUTH_URL: v => AUTH_URL=v, ARK_WORKS_URL: v => WORKS_URL=v, ARK_IAP_SKILL_URL: v => IAP_SKILL_URL=v, ARK_IAA_SKILL_URL: v => IAA_SKILL_URL=v, ARK_SENSITIVE_WORD_SKILL_URL: v => SENSITIVE_WORD_SKILL_URL=v, ARK_LOCALIZATION_SKILL_URL: v => LOCALIZATION_SKILL_URL=v })[m[1]](m[2].trim());
+}
+function projectType(){if(exists('index.html'))return'h5';if(exists('build.gradle')||exists('build.gradle.kts')||exists('settings.gradle')||exists('settings.gradle.kts')||exists('gradlew')||exists('project.godot')||exists('ProjectSettings/ProjectVersion.txt'))return'apk';if(exists('package.json'))return'h5';return'';}
+function project() { if(!projectType())throw Error('Run from an H5 or Android/Unity game project root.'); }
+function usage() { console.log(`233 auth [--force]\n233 check\n233 update\n233 uninstall [--purge]\n233 new-manifest\n233 bundle-pack <dir> <zip>\n233 bundle-check <zip>\n233 preview <dir|zip> [--orientation auto|portrait|landscape] [--port 18088] [--host local-ip]\n233 upload-build <zip|apk> [apk-bit] [--compatibility-reviewed]\n233 game/create [manifest]\n233 game/create/version [manifest]\n233 game/update [manifest]\n233 game/list\n233 game/bind <gameCode>\n233 game/iap-config (requires an H5 game already created on the creator platform)\n233 publish [zip|apk] [manifest] [--compatibility-reviewed]\n233 skill list\n233 skill sync <iap|iaa|sensitive-word|localization>\n233 skill install <iap|iaa|sensitive-word|localization>\n233 skill update <iap|iaa|sensitive-word|localization|--all>\n233 skill status\n233 skill offer status <new|bound>\n233 skill offer record <new|bound> <skip|iap|iaa|both>\n233 skill sensitive status <new|bound>\n233 skill sensitive record <new|bound> <not-needed|skip|integrate>\n233 status\n233 sync-project\n233 install-project\n233 version`); }
+async function ask(q) { const rl=readline.createInterface({input:process.stdin,output:process.stdout}); try{return await rl.question(q+' ');}finally{rl.close();} }
+function open(url) { const [c,a]=process.platform==='darwin'?['open',[url]]:['xdg-open',[url]]; cp.spawn(c,a,{detached:true,stdio:'ignore'}).unref(); }
+
+function syncProject() {
+  mkdir(ROOT); write(path.join(ROOT,'.gitignore'),'AGENT_INSTALL.md\npublish.env\nlast-*\ntoken\nrefresh-token\nskills/\n');
+  write(path.join(ROOT,'AGENT_INSTALL.md'),`# 233 Agent Installed\n\n- CLI: ./.233-agent/233\n- Skill: ./.233-agent/233-skill.md\n- Installed version: ${VERSION}\n`);
+  const begin='<!-- BEGIN 233 (auto-managed) -->', end='<!-- END 233 -->', old=exists('AGENTS.md')?read('AGENTS.md'):'';
+  if(!old.includes(begin)) write('AGENTS.md',`${old}${old?'\n':''}${begin}\n## 233 Agent Toolchain (project-scoped)\n\nRead .233-agent/233-skill.md, then run ./.233-agent/233 check.\n${end}\n`);
+  console.log('- AGENTS.md: 233 block');
+}
+
+// Dependency-free ZIP writer/central-directory reader. This replaces the .NET
+// compression API used by 233.ps1 without requiring zip/jq on Unix.
+const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc=b=>{let c=0xffffffff;for(const x of b)c=CT[(c^x)&255]^(c>>>8);return(c^0xffffffff)>>>0;};
+function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);}
+function safe(n){if(!n||n.startsWith('/')||n.includes('\\')||n.includes(':')||n.split('/').includes('..'))throw Error(`Unsafe zip path: ${n}`);if(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u.test(n))throw Error(`Chinese filename is not allowed: ${n}`);}
+function pack(src,out){if(!src||!exists(src)||!fs.statSync(src).isDirectory())throw Error('bundle source directory required');if(!out)throw Error('bundle output zip required');src=path.resolve(src);out=path.resolve(out);if(out.startsWith(src+path.sep))throw Error('bundle output zip must be outside source directory');let off=0;const body=[],central=[];
+  for(const f of walk(src)){const n=path.relative(src,f).split(path.sep).join('/');safe(n);const raw=fs.readFileSync(f),def=zlib.deflateRawSync(raw,{level:9}),nb=Buffer.from(n),d=fs.statSync(f).mtime,tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),sum=crc(raw);const l=Buffer.alloc(30);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt16LE(0x800,6);l.writeUInt16LE(8,8);l.writeUInt16LE(tm,10);l.writeUInt16LE(dt,12);l.writeUInt32LE(sum,14);l.writeUInt32LE(def.length,18);l.writeUInt32LE(raw.length,22);l.writeUInt16LE(nb.length,26);body.push(l,nb,def);const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(0x314,4);c.writeUInt16LE(20,6);c.writeUInt16LE(0x800,8);c.writeUInt16LE(8,10);c.writeUInt16LE(tm,12);c.writeUInt16LE(dt,14);c.writeUInt32LE(sum,16);c.writeUInt32LE(def.length,20);c.writeUInt32LE(raw.length,24);c.writeUInt16LE(nb.length,28);c.writeUInt32LE(off,42);central.push(c,nb);off+=l.length+nb.length+def.length;}
+  const cb=Buffer.concat(central),e=Buffer.alloc(22),count=central.length/2;e.writeUInt32LE(0x06054b50);e.writeUInt16LE(count,8);e.writeUInt16LE(count,10);e.writeUInt32LE(cb.length,12);e.writeUInt32LE(off,16);mkdir(path.dirname(out));fs.writeFileSync(out,Buffer.concat([...body,cb,e]));console.log(`bundle-packed=${out}`);
+}
+function entries(file) {
+  const fd = fs.openSync(file, "r");
+  try {
+    function readAt(offset, length) {
+      const buffer = Buffer.alloc(length);
+      if (fs.readSync(fd, buffer, 0, length, offset) !== length) throw Error("Invalid ZIP");
+      return buffer;
+    }
+    const size = fs.fstatSync(fd).size;
+    const tailOffset = Math.max(0, size - 65557);
+    const tail = readAt(tailOffset, size - tailOffset);
+    let end = tail.length - 22;
+    while (end >= 0 && (tail.readUInt32LE(end) !== 0x06054b50 || end + 22 + tail.readUInt16LE(end + 20) !== tail.length)) end--;
+    if (end < 0) throw Error("Invalid ZIP");
+    let count = tail.readUInt16LE(end + 10);
+    let offset = tail.readUInt32LE(end + 16);
+    if (count === 0xffff || offset === 0xffffffff) {
+      const endOffset = tailOffset + end;
+      const locator = endOffset >= 20 ? readAt(endOffset - 20, 20) : null;
+      if (locator?.readUInt32LE(0) === 0x07064b50) {
+        const record = readAt(Number(locator.readBigUInt64LE(8)), 56);
+        if (record.readUInt32LE(0) !== 0x06064b50) throw Error("Invalid ZIP64");
+        count = Number(record.readBigUInt64LE(32));
+        offset = Number(record.readBigUInt64LE(48));
+      }
+    }
+    const names = [];
+    for (let index = 0; index < count; index++) {
+      const header = readAt(offset, 46);
+      if (header.readUInt32LE(0) !== 0x02014b50) throw Error("Invalid ZIP central directory");
+      const nameLength = header.readUInt16LE(28);
+      names.push(readAt(offset + 46, nameLength).toString());
+      offset += 46 + nameLength + header.readUInt16LE(30) + header.readUInt16LE(32);
+    }
+    return names;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+function checkZip(file,showCompatibilityReminder=true){if(!file||!exists(file))throw Error('zip file required');const allowed=new Set('.html .js .mjs .css .json .png .jpg .jpeg .webp .svg .ico .woff .woff2 .ttf .otf .mp3 .ogg .wav .m4a .mp4 .webm .gif .bin .txt .md .xml .atlas .fnt'.split(' ')),bad=[],forbid=[];let index=false;for(let n of entries(file)){safe(n);n=n.replace(/^\.\//,'').replace(/\/$/,'');if(!n)continue;if(n==='index.html')index=true;if(/(^|\/)(\.env|node_modules)(\/|$)|\.map$/.test(n))forbid.push(n);if(!allowed.has(path.posix.extname(n).toLowerCase()))bad.push(n);}if(!index)throw Error('Missing root index.html');if(forbid.length)throw Error(`Forbidden files: ${forbid.join(', ')}`);if(bad.length)throw Error(`File types not allowed: ${bad.join(', ')}`);console.log(`bundle=ok\nbundle-engine=h5\nbundle-zip-bytes=${fs.statSync(file).size}\nscreen-preview-next=233 preview ${file}`);if(showCompatibilityReminder)console.log(`bundle-check-scope=zip-structure-only\ncompatibility-review=required\ncompatibility-review-target=Android Chrome 80; Android System WebView 80; iOS Safari/WKWebView 15\ncompatibility-review-note=bundle-check does not inspect browser compatibility; review source, dependencies, external scripts and final bundle before upload.`);}
+
+function assertCompatibilityReview(reviewed){
+  if(!reviewed){
+    console.log('compatibility-review=required\ncompatibility-review-target=Android Chrome 80; Android System WebView 80; iOS Safari/WKWebView 15');
+    throw Error('H5 upload blocked: Agent must review source, dependencies, external scripts and final bundle; report findings, fixes and static-review limits; then retry with --compatibility-reviewed. bundle-check=ok only validates ZIP structure.');
+  }
+  console.log('compatibility-review=agent-confirmed');
+}
+
+function previewZip(file) {
+  const bytes=fs.readFileSync(file), files=new Map();
+  let end=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(bytes.readUInt32LE(i)===0x06054b50){end=i;break;}
+  if(end<0)throw Error('Invalid preview ZIP');
+  const count=bytes.readUInt16LE(end+10);let offset=bytes.readUInt32LE(end+16);
+  for(let i=0;i<count;i++){
+    if(offset+46>bytes.length||bytes.readUInt32LE(offset)!==0x02014b50)throw Error('Invalid preview ZIP central directory');
+    const flags=bytes.readUInt16LE(offset+8),method=bytes.readUInt16LE(offset+10),compressed=bytes.readUInt32LE(offset+20),size=bytes.readUInt32LE(offset+24),nameLength=bytes.readUInt16LE(offset+28),extraLength=bytes.readUInt16LE(offset+30),commentLength=bytes.readUInt16LE(offset+32),local=bytes.readUInt32LE(offset+42);
+    const name=bytes.subarray(offset+46,offset+46+nameLength).toString('utf8').replace(/^\.\//,'');
+    safe(name);
+    if(!name.endsWith('/')){
+      if(flags&1||![0,8].includes(method)||size===0xffffffff||compressed===0xffffffff)throw Error(`Unsupported preview ZIP entry: ${name}`);
+      if(files.has(name))throw Error(`Duplicate preview ZIP entry: ${name}`);
+      files.set(name,{method,compressed,size,local});
+    }
+    offset+=46+nameLength+extraLength+commentLength;
+  }
+  if(!files.has('index.html'))throw Error('Preview ZIP must contain root index.html');
+  return name=>{
+    const entry=files.get(name);if(!entry)return null;
+    const p=entry.local;
+    if(p+30>bytes.length||bytes.readUInt32LE(p)!==0x04034b50)throw Error(`Invalid preview ZIP entry: ${name}`);
+    const start=p+30+bytes.readUInt16LE(p+26)+bytes.readUInt16LE(p+28);
+    if(start+entry.compressed>bytes.length)throw Error(`Truncated preview ZIP entry: ${name}`);
+    const compressed=bytes.subarray(start,start+entry.compressed);
+    const body=entry.method===0?compressed:zlib.inflateRawSync(compressed,{maxOutputLength:512*1024*1024});
+    if(body.length!==entry.size)throw Error(`Invalid preview ZIP entry size: ${name}`);
+    return body;
+  };
+}
+
+function previewMime(name){return ({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.wasm':'application/wasm','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.mp4':'video/mp4','.webm':'video/webm'})[path.extname(name).toLowerCase()]||'application/octet-stream';}
+
+async function preview(args){
+  if(args.length===1&&['-h','--help'].includes(args[0])){console.log('Usage: 233 preview <build-directory|build.zip> [--orientation auto|portrait|landscape] [--port 18088] [--host local-ip]');return;}
+  if(projectType()!=='h5')throw Error('Screen preview is only available for H5 projects.');
+  const source=args[0];if(!source||!exists(source))throw Error('Preview requires an H5 build directory or ZIP.');
+  let port=18088,host='127.0.0.1',orientationOption='auto';
+  for(let i=1;i<args.length;i++){
+    const option=args[i];
+    if(option==='--port'){port=Number(args[++i]);if(!Number.isInteger(port)||port<0||port>65535)throw Error('--port must be 0-65535');}
+    else if(option==='--host'){host=String(args[++i]||'');if(net.isIP(host)!==4)throw Error('--host must be a local IPv4 address');}
+    else if(option==='--orientation'){orientationOption=String(args[++i]||'');if(!['auto','portrait','landscape'].includes(orientationOption))throw Error('--orientation must be auto, portrait, or landscape');}
+    else throw Error(`Unknown preview option: ${option}`);
+  }
+  const shell=path.join(__dirname,'233-preview.html');if(!exists(shell))throw Error('233-preview.html is missing; update or reinstall the 233 CLI.');
+  const sourcePath=path.resolve(source),isDirectory=fs.statSync(sourcePath).isDirectory();
+  let readGame;
+  if(isDirectory){
+    const root=fs.realpathSync(sourcePath);if(!exists(path.join(root,'index.html')))throw Error('Preview build directory must contain root index.html');
+    readGame=name=>{const target=path.resolve(root,name);if(target!==root&&!target.startsWith(root+path.sep))return null;if(!exists(target))return null;const real=fs.realpathSync(target);if(!real.startsWith(root+path.sep)||!fs.statSync(real).isFile())return null;return fs.readFileSync(real);};
+  }else{
+    if(path.extname(sourcePath).toLowerCase()!=='.zip')throw Error('Preview file must be a .zip H5 bundle');
+    readGame=previewZip(sourcePath);
+  }
+  let orientation='portrait',orientationSource='default';
+  if(orientationOption!=='auto'){orientation=orientationOption;orientationSource='parameter';}
+  else if(exists(MANIFEST))try{const m=json(MANIFEST),landscape=m.packageInfo?.isLandscape??m.isLandscape;if(typeof landscape==='boolean'){orientation=landscape?'landscape':'portrait';orientationSource=MANIFEST;}}catch{}
+  const shellBytes=fs.readFileSync(shell);
+  const server=http.createServer((req,res)=>{
+    const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
+    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,headers).end();return;}
+    try{
+      const pathname=new URL(req.url,'http://localhost').pathname;
+      let body,name;
+      if(pathname==='/'||pathname==='/233-preview.html'){body=shellBytes;name='233-preview.html';}
+      else if(pathname.startsWith('/game/')){name=decodeURIComponent(pathname.slice(6));safe(name);body=readGame(name);}
+      if(!body){res.writeHead(404,headers).end();return;}
+      res.writeHead(200,{...headers,'content-type':previewMime(name),'content-length':body.length});res.end(req.method==='HEAD'?undefined:body);
+    }catch(error){res.writeHead(400,headers).end(String(error.message));}
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,host,resolve);});
+  const actual=server.address().port,query=new URLSearchParams({orientation});
+  const urlHost=host==='0.0.0.0'?'127.0.0.1':host;
+  console.log(`preview=ok\npreview-url=http://${urlHost}:${actual}/?${query}\npreview-orientation=${orientation}\npreview-orientation-source=${orientationSource}\ngame-url=http://${urlHost}:${actual}/game/index.html\npreview-source=${sourcePath}\npreview-bind=${host}\npreview-mode=${host==='127.0.0.1'?'local-only':'lan'}`);
+  process.once('SIGINT',()=>server.close());
+}
+
+async function post(url,headers={},body={}){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json; charset=utf-8',...headers},body:JSON.stringify(body)}),t=await r.text();if(!r.ok)throw Error(`HTTP ${r.status}: ${t}`);try{return JSON.parse(t);}catch{throw Error('Invalid JSON response');}}
+function data(r,op){if(!r||Number(r.code)!==200)throw Error(`${op} failed: code=${r?.code} ${r?.message||r?.msg||''}`);if(r.data==null)throw Error(`${op} returned no data`);return r.data;}
+function fresh(k,f){if(!exists(f)||!exists(TOKEN_META))return false;try{return Number(json(TOKEN_META)[k])>Date.now()+30000;}catch{return false;}}
+function save(d, previousDeveloperId){for(const k of ['accessToken','refreshToken','tokenType','expiresIn','refreshExpiresIn'])if(!String(d[k]??'').trim())throw Error(`Token response missing: ${k}`);mkdir(AUTH_DIR);write(TOKEN,String(d.accessToken).trim());write(REFRESH,String(d.refreshToken).trim());const developerId=String(d.developerId??'').trim()||previousDeveloperId;writeJson(TOKEN_META,{developerId,accessTokenExpiresAt:Date.now()+Number(d.expiresIn)*1000,refreshTokenExpiresAt:Date.now()+Number(d.refreshExpiresIn)*1000});console.log('Agent authorization saved locally.');}
+function savedDeveloperId(){try{return String(json(TOKEN_META).developerId??'').trim();}catch{return '';}}
+async function refresh(){if(!fresh('refreshTokenExpiresAt',REFRESH))throw Error('No valid saved refresh token.');save(data(await post(`${BASE}/developer/open/ai/auth/refresh`,{},{refreshToken:read(REFRESH).trim()}),'Token refresh'),savedDeveloperId());}
+async function need(){if(!fresh('accessTokenExpiresAt',TOKEN))await refresh();}
+async function auth(force){if(!force&&fresh('accessTokenExpiresAt',TOKEN)){console.log('authorization=ready\ngrant=present');return;}if(!force&&fresh('refreshTokenExpiresAt',REFRESH))try{await refresh();console.log('authorization=ready\ngrant=present');return;}catch{}const p=data(await post(`${BASE}/developer/open/ai/auth/prepare`),'Authorization prepare'),url=`${AUTH_URL}${AUTH_URL.includes('?')?'&':'?'}authId=${encodeURIComponent(p.authId)}`;console.log(`authorization-url=${url}`);try{open(url);}catch{}for(let n=0;n<Number(p.expiresIn);n+=Math.max(1,Number(p.interval))){await wait(Math.max(1,Number(p.interval))*1000);const q=data(await post(`${BASE}/developer/open/ai/auth/query`,{},{authId:p.authId,pollSecret:p.pollSecret}),'Authorization query');if(q.status==='AUTHORIZED'){save(q);console.log('authorization=ready\ngrant=present');return;}if(q.status!=='PENDING')throw Error(`Authorization status: ${q.status}`);process.stdout.write('.');}throw Error('Authorization timed out.');}
+async function ai(endpoint,body){await need();for(let i=0;i<2;i++){const r=await post(`${BASE}/developer/open/ai/${endpoint}`,{token:read(TOKEN).trim()},body);if(Number(r.code)===34100101&&!i){await refresh();continue;}return r;}}
+function assertApiSuccess(response,operation){if(!response||Number(response.code)!==200)throw Error(`${operation} failed: code=${response?.code} ${response?.message||response?.msg||''}`);return response;}
+async function uploadApkToDeveloper(url){if(!String(url||'').trim())throw Error('APK developer upload requires a non-empty APK URL.');assertApiSuccess(await ai('upload',{url}),'APK developer upload');console.log('apk-developer-upload=ok');}
+const OPTIONAL_SKILLS={iap:{name:'233 H5 内购',skillName:'233-h5-iap-integration',url:()=>IAP_SKILL_URL},iaa:{name:'233 H5 激励视频广告',skillName:'233-h5-iaa-integration',url:()=>IAA_SKILL_URL},'sensitive-word':{name:'H5 敏感词检测',skillName:'h5-sensitive-word-integration',url:()=>SENSITIVE_WORD_SKILL_URL},localization:{name:'H5 / APK 游戏本地化',skillName:'localization',url:()=>LOCALIZATION_SKILL_URL}};
+function optionalSkill(key){key=String(key||'').toLowerCase();const skill=OPTIONAL_SKILLS[key];if(!skill)throw Error(`Unknown optional skill: ${key}. Expected iap, iaa, sensitive-word, or localization.`);return{key,...skill,url:skill.url()};}
+function optionalSkillPath(key){return path.resolve(ROOT,'skills',key,'SKILL.md');}
+function validateOptionalSkill(content,skill){content=String(content||'').replace(/^\uFEFF/,'');if(!content.trim())throw Error(`Downloaded skill is empty: ${skill.key}`);if(!/^---\s*\r?\n[\s\S]*?\r?\n---\s*\r?\n/.test(content))throw Error(`Downloaded skill has no valid YAML frontmatter: ${skill.key}`);const name=content.match(/^name:\s*([^\r\n]+)\s*$/m)?.[1]?.trim();if(name!==skill.skillName)throw Error(`Downloaded skill name does not match ${skill.skillName}: ${skill.key}`);}
+async function installOptionalSkill(key){const skill=optionalSkill(key);if(skill.key!=='localization'&&projectType()!=='h5')throw Error('Optional H5 skills are only available for H5 projects.');if(!skill.url)throw Error(`Optional skill URL is not configured: ${skill.key}`);const dest=optionalSkillPath(skill.key),dir=path.dirname(dest),tmp=path.join(dir,`.SKILL.md.${process.pid}.${Date.now()}.tmp`);mkdir(dir);try{const response=await fetch(skill.url);if(!response.ok)throw Error(`Download failed ${response.status}: ${skill.url}`);const content=await response.text();validateOptionalSkill(content,skill);write(tmp,content);fs.copyFileSync(tmp,dest);writeJson(path.join(dir,'metadata.json'),{key:skill.key,name:skill.skillName,sourceUrl:skill.url,sha256:crypto.createHash('sha256').update(fs.readFileSync(dest)).digest('hex'),downloadedAt:new Date().toISOString()});console.log(`skill=${skill.key}\nskill-source=${skill.url}\nskill-path=${dest}\nskill-install=ok`);}catch(error){const oldState=exists(dest)?'retained-but-may-be-stale':'not-installed';throw Error(`Skill sync failed for ${skill.key}; local snapshot=${oldState}. Do not execute this skill until a fresh sync succeeds. Details: ${error.message}`);}finally{fs.rmSync(tmp,{force:true});}}
+function showOptionalSkills(statusOnly=false){for(const [key,skill] of Object.entries(OPTIONAL_SKILLS)){const dest=optionalSkillPath(key),status=exists(dest)?'installed':'not-installed';console.log(statusOnly?`skill=${key} status=${status} path=${dest}`:`${key}\t${skill.name}\t${status}`);}}
+// Offer decisions belong to a game, independently of downloaded SDK guides.
+const OFFER_FILE = path.join(ROOT, 'skill-offers.json');
+function readSkillOffers(){return exists(OFFER_FILE)?json(OFFER_FILE):{};}
+function offerKey(target){
+  const environment=BASE.replace(/\/+$/,'');
+  if(target==='bound'){const code=gameId();if(!code)throw Error('Bind an existing game before checking its skill offer.');return `${environment}|game:${code}`;}
+  if(target!=='new')throw Error('Skill offer target must be new or bound.');
+  const manifest=json(MANIFEST),name=String(manifest.name||'').trim();if(!name)throw Error('Set the new game name in publish.json before checking its skill offer.');
+  return `${environment}|new:${crypto.createHash('sha256').update(path.resolve(MANIFEST)).digest('hex')}`;
+}
+function skillOfferCommand(args){
+  const [action,target,choice]=args;
+  if(!['status','record'].includes(action)||args.length!==(action==='record'?3:2))throw Error('Usage: 233 skill offer status <new|bound> | record <new|bound> <skip|iap|iaa|both>');
+  if(projectType()!=='h5'){if(action==='status'){console.log('skill-offer=not-applicable');return;}throw Error('Optional skill offers are only available for H5 projects.');}
+  const key=offerKey(target),state=readSkillOffers();
+  if(action==='record'){if(!['skip','iap','iaa','both'].includes(choice))throw Error('Skill offer choice must be skip, iap, iaa, or both.');state[key]={choice,recordedAt:new Date().toISOString()};writeJson(OFFER_FILE,state);}
+  console.log(`skill-offer=${state[key]?'recorded':'needed'}\nskill-offer-target=${target}`);
+  if(state[key])console.log(`skill-offer-choice=${state[key].choice}`);
+  if(['iap','both'].includes(state[key]?.choice)){
+    console.log(`iap-appkey-next=${target==='new'?'create-game-first':'copy-from-works'}`);
+    console.log(target==='new'
+      ? "IAP needs this game's App Key and cpId/developerId. Create the game first, then open the developer works page and copy its identifiers before completing IAP integration."
+      : "Copy this game's App Key and cpId/developerId from the developer works page before completing IAP integration.");
+  }
+}
+function sensitiveOfferCommand(args){
+  const [action,target,choice]=args;
+  if(!['status','record'].includes(action)||args.length!==(action==='record'?3:2))throw Error('Usage: 233 skill sensitive status <new|bound> | record <new|bound> <not-needed|skip|integrate>');
+  if(projectType()!=='h5'){if(action==='status'){console.log('sensitive-offer=not-applicable');return;}throw Error('Sensitive-word offers are only available for H5 projects.');}
+  const key=`${offerKey(target)}|sensitive-word`,state=readSkillOffers();
+  if(action==='record'){if(!['not-needed','skip','integrate'].includes(choice))throw Error('Sensitive-word choice must be not-needed, skip, or integrate.');state[key]={choice,recordedAt:new Date().toISOString()};writeJson(OFFER_FILE,state);}
+  console.log(`sensitive-offer=${state[key]?'recorded':'needed'}\nsensitive-offer-target=${target}`);
+  if(state[key])console.log(`sensitive-offer-choice=${state[key].choice}`);
+}
+function promoteSkillOffer(code){
+  if(!exists(OFFER_FILE))return;
+  const pending=offerKey('new'),state=readSkillOffers(),bound=`${BASE.replace(/\/+$/,'')}|game:${code}`;
+  let changed=false;
+  for(const suffix of ['', '|sensitive-word'])if(state[pending+suffix]){state[bound+suffix]=state[pending+suffix];delete state[pending+suffix];changed=true;}
+  if(changed)writeJson(OFFER_FILE,state);
+}
+async function optionalSkillCommand(args){if(args[0]==='offer')return skillOfferCommand(args.slice(1));if(args[0]==='sensitive')return sensitiveOfferCommand(args.slice(1));const action=String(args[0]||'list').toLowerCase();if(action==='list')return showOptionalSkills();if(action==='status')return showOptionalSkills(true);if(action==='sync'||action==='install'){if(args.length!==2)throw Error('Usage: 233 skill sync <iap|iaa|sensitive-word|localization>');return installOptionalSkill(args[1]);}if(action==='update'){if(args.length!==2)throw Error('Usage: 233 skill update <iap|iaa|sensitive-word|localization|--all>');if(args[1]==='--all'){const installed=Object.keys(OPTIONAL_SKILLS).filter(key=>exists(optionalSkillPath(key)));if(!installed.length)return console.log('skill-update=no-installed-skills');for(const key of installed)await installOptionalSkill(key);return;}return installOptionalSkill(args[1]);}throw Error('Usage: 233 skill <list|sync|install|update|status|offer|sensitive>');}
+function packageNameFromParserResponse(response){const parsed=data(response,'APK parser'),packageName=String(parsed.packageName||'').trim();if(!packageName)throw Error('APK parser response missing packageName.');return packageName;}
+async function parseApkPackageName(url){if(!String(url||'').trim())throw Error('APK parser requires a non-empty APK URL.');const packageName=packageNameFromParserResponse(await ai('parser',{url}));console.log(`apk-parser=ok packageName=${packageName}`);return packageName;}
+async function creds(suffix){const r=await ai('oss/getToken',{suffix});if(Number(r.code)!==200)throw Error(`getToken failed: ${r.code}`);const c=r.data;for(const k of ['accessKeyId','accessKeySecret','securityToken','bucket','key'])if(!c[k])throw Error(`getToken missing ${k}`);return c;}
+function endpoint(c){const e=String(c.endPointDomain||c.endpointDomain||'').replace(/^\/+/, '');if(!e)throw Error('getToken missing endPointDomain');return e;}
+const OSS_PUT_MAX_BYTES = 5_000_000_000;
+function assertOssPutSize(size) {
+  if (size > OSS_PUT_MAX_BYTES) throw Error("File exceeds the OSS single-upload limit (5 GB). Multipart upload is required.");
+}
+
+async function fileMd5(file) {
+  const hash = crypto.createHash("md5");
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+async function* uploadBody(file, size, started) {
+  let bytes = 0, lastReport = started;
+  for await (const chunk of fs.createReadStream(file)) {
+    yield chunk;
+    bytes += chunk.length;
+    const now = Date.now();
+    if (now - lastReport >= 5000) {
+      const rate = Math.round(bytes * 1000 / (now - started));
+      const eta = Math.ceil((size - bytes) / Math.max(rate, 1));
+      console.log("oss-upload-progress bytes=" + bytes + "/" + size + " average-bytes-per-second=" + rate + " eta-seconds=" + eta);
+      lastReport = now;
+    }
+  }
+}
+
+async function put(file,c){const key=String(c.key).replace(/^\/+/,''),url=`https://${c.bucket}.${endpoint(c)}/${key}`,date=new Date().toUTCString(),ext=path.extname(file).toLowerCase(),type={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.mp4':'video/mp4','.apk':'application/vnd.android.package-archive','.zip':'application/zip'}[ext]||'application/octet-stream',sign=crypto.createHmac('sha1',c.accessKeySecret).update(`PUT\n\n${type}\n${date}\nx-oss-security-token:${c.securityToken}\n/${c.bucket}/${key}`).digest('base64');console.log(`oss-put-url=${url}`);const size=fs.statSync(file).size;assertOssPutSize(size);const started=Date.now();const r=await fetch(url,{method:'PUT',headers:{Date:date,'Content-Length':String(size),'Content-Type':type,'x-oss-security-token':c.securityToken,Authorization:`OSS ${c.accessKeyId}:${sign}`},body:size ? uploadBody(file,size,started) : undefined,duplex:'half'});if(!r.ok)throw Error(`OSS upload failed: ${r.status}`);console.log('oss-upload=ok bytes='+size+' elapsed-ms='+(Date.now()-started));return c.url||`${c.protocol||'https://'}${c.domain}/${key}`;}
+async function asset(value,label){try{new URL(value);return value;}catch{}if(!exists(value))throw Error(`${label} file not found: ${value}`);assertOssPutSize(fs.statSync(value).size);const c=await creds(path.extname(value).toLowerCase()),url=await put(path.resolve(value),c);console.log(`asset-upload=ok file=${path.basename(value)}`);return url;}
+function apkAbis(file){const names=entries(file);return{has64:names.some(n=>/(^|\/)lib\/(arm64-v8a|x86_64)\//.test(n)),has32:names.some(n=>/(^|\/)lib\/(armeabi-v7a|armeabi|x86)\//.test(n))};}
+function apkBit(file){const a=apkAbis(file);return a.has64?64:a.has32?32:0;}
+async function upload(pkg,file=MANIFEST,explicitBit,compatibilityReviewed=false){if(!pkg||!exists(pkg))throw Error('zip or apk file required');pkg=path.resolve(pkg);const ext=path.extname(pkg).toLowerCase(),m=exists(file)?json(file):{};if(ext==='.zip'){checkZip(pkg,false);assertCompatibilityReview(compatibilityReviewed);}else if(ext!=='.apk')throw Error('build package must be .zip or .apk');const size=fs.statSync(pkg).size;
+  assertOssPutSize(size);
+  let abis, bit;
+  if (ext === '.apk') {
+    abis = apkAbis(pkg);
+    bit = Number(explicitBit || (abis.has64 ? 64 : abis.has32 ? 32 : 0));
+    if (![32, 64].includes(bit)) throw Error('Unable to detect APK bitness; pass 32 or 64 after the APK path.');
+  }
+  const md5 = await fileMd5(pkg);
+  const c = await creds(ext);
+  const url = await put(pkg, c);
+  if(ext==='.apk'){m.packageType=2;m.apkInfo=m.apkInfo||{};if(bit===64&&abis.has32)m.apkInfo.compatible=1;m.apkInfo.apkResources=Array.isArray(m.apkInfo.apkResources)?m.apkInfo.apkResources:[];m.apkInfo.apkResources=m.apkInfo.apkResources.filter(x=>Number(x.bit)!==bit);m.apkInfo.apkResources.push({apkUrl:url,bit,name:path.basename(pkg),apkMd5:md5});console.log(`apkUrl=${url}\napk-bit=${bit}\napk-compatible=${Number(m.apkInfo.compatible||0)}`);}else{m.packageType=1024;m.bundleUrl=url;Object.assign(m,{bundleEntry:'index.html',buildEntry:'index.html',bundleSize:size,buildSize:size,bundleMd5:md5});console.log(`bundleUrl=${url}`);}writeJson(file,m);writeJson(path.join(ROOT,'last-build.json'),{bucket:c.bucket,key:c.key,url,packageType:ext==='.apk'?2:1024,bytes:size,uploadedAt:Date.now()});console.log('upload-build=ok');}
+function gameId(){if(!exists(PROJECT_FILE))return '';const d=json(PROJECT_FILE);return String(d.gameCode||d.gameId||'');}
+async function list(offset=1){return data(await ai('game/list',{pageSize:100,offset,condition:{}}),'Game list');}
+async function iapConfig(){
+  const gameCode=gameId();
+  if(!gameCode)throw Error('appKey is available only after the H5 game has been uploaded and created on the creator platform. For a new game, upload a playable first build and run 233 game/create, then run 233 game/iap-config, integrate IAP, and submit the updated build. For an existing game, run 233 game/bind <gameCode> first.');
+  let offset=1;
+  let games;
+  let game;
+  do {
+    games=(await list(offset++)).dataList||[];
+    game=games.find(item=>String(item.code)===gameCode);
+  } while(!game&&games.length===100);
+  if(!game)throw Error('Bound game was not found in the platform game list: '+gameCode);
+  if(!(game.gameMarks||[]).map(Number).includes(1024))throw Error('IAP configuration requires a bound H5 game.');
+  console.log(JSON.stringify({gameCode,appKey:String(game.appKey??'').trim()||null,developerId:savedDeveloperId()||null}));
+}
+function emptyManifestValue(value){return value==null||(typeof value==='string'&&!value.trim())||(Array.isArray(value)&&value.length===0);}
+function validateRevenueTypes(value){
+  if(!Array.isArray(value))throw Error('manifest revenueTypes must be an array: [] or [0] (none), [1] (IAP), [2] (IAA), or [1,2] (both).');
+  if(value.some(x=>!Number.isInteger(x)||![0,1,2].includes(x)))throw Error('manifest revenueTypes values must be integers 0 (none), 1 (IAP), or 2 (IAA).');
+  if(new Set(value).size!==value.length)throw Error('manifest revenueTypes must not contain duplicates.');
+  if(value.includes(0)&&value.length!==1)throw Error('manifest revenueTypes 0 (none) cannot be combined with IAP or IAA.');
+  return value;
+}
+function normalizeDerivativeGameName(manifest) {
+  const originalIds=(manifest.properties?.[0]?.originalDestGameIds||[]).filter(x=>String(x||'').trim());
+  if(originalIds.length!==1)throw Error('manifest properties[0].originalDestGameIds must contain exactly one game ID for a derivative game');
+  const name = String(manifest.name || '');
+  if (!name.trim()) return false;
+  const prefix = name.match(/^(【二创】|【玩家自制】)/u)?.[0];
+  const title = prefix ? name.slice(prefix.length).trimStart() : name;
+  const normalized = /(?:【二创】|【玩家自制】)$/u.test(title) ? title : title + (prefix || '【二创】');
+  if (normalized === name) return false;
+  manifest.name = normalized;
+  return true;
+}
+function syncGameMetadata(game,packageType,file=MANIFEST){const m=exists(file)?json(file):{},changed=[];m.packageType=packageType;if(emptyManifestValue(m.name)&&!emptyManifestValue(game.name)){m.name=String(game.name);changed.push('name');}if(game.material)for(const field of ['icon','snapshots','cover2','cover','description','updateDescription','brief','recommendation','video'])if(emptyManifestValue(m[field])&&!emptyManifestValue(game.material[field])){m[field]=game.material[field];changed.push(field);}if(m.revenueTypes==null&&Array.isArray(game.revenueTypes)){m.revenueTypes=[...game.revenueTypes];changed.push('revenueTypes');}if(!emptyManifestValue(game.gameCategory)){const category=Number(game.gameCategory);if(!Number.isFinite(category))throw Error(`Game list item has invalid gameCategory: ${game.gameCategory}`);if(m.gameCategory!==category){m.gameCategory=category;changed.push('gameCategory');}}if(game.ageAppropriateInfo){const age=m.ageAppropriateInfo&&typeof m.ageAppropriateInfo==='object'?m.ageAppropriateInfo:{};for(const field of ['ageClass','screenshot'])if(emptyManifestValue(age[field])&&!emptyManifestValue(game.ageAppropriateInfo[field])){age[field]=String(game.ageAppropriateInfo[field]);changed.push(`ageAppropriateInfo.${field}`);}if(!emptyManifestValue(age.ageClass)||!emptyManifestValue(age.screenshot))m.ageAppropriateInfo=age;}writeJson(file,m);console.log(`game-metadata-sync=ok fields=${changed.join(',')}`);return m;}
+async function syncBoundGameMetadata(code,packageType,file=MANIFEST,operation='update'){const games=(await list()).dataList||[],game=games.find(g=>String(g.code)===code);if(!game)throw Error(`Cannot ${operation} safely: game ${code} was not found in the platform game list, so the latest platform metadata cannot be synchronized.`);return syncGameMetadata(game,packageType,file);}
+async function inheritNewVersionMetadata(code,packageType,file=MANIFEST){const manifest=await syncBoundGameMetadata(code,packageType,file,'create a new version');console.log(`game-version-inheritance=ok gameCode=${code}`);return manifest;}
+async function bind(code){const games=(await list()).dataList||[],i=games.findIndex(g=>String(g.code)===code);if(i<0)throw Error(`Game code not found: ${code}`);const g=games[i],marks=(g.gameMarks||[]).map(Number),packageType=marks.includes(2)?2:marks.includes(1024)?1024:0;if(!packageType)throw Error(`Game list item has no supported gameMarks: ${JSON.stringify(g.gameMarks)}`);syncGameMetadata(g,packageType);writeJson(PROJECT_FILE,{provider:packageType===2?'233-apk':'233-h5',packageType,gameCode:String(g.code),title:String(g.name),upgradeVersion:String(g.version||g.upgradeVersion),updatedAt:Date.now()});console.log(`game-binding=ok gameCode=${g.code} packageType=${packageType}`);}
+async function game(kind,file=MANIFEST){let m=json(file);const binding=kind==='create'?{}:json(PROJECT_FILE),code=String(binding.gameCode||binding.gameId||''),packageType=kind==='create'?Number(m.packageType||1024):Number(binding.packageType||(/apk/.test(binding.provider)?2:1024));if(kind==='create-version'){if(!code)throw Error('game.json missing gameCode; bind or create the game first.');m=await inheritNewVersionMetadata(code,packageType,file);}else if(kind==='update'){if(!code)throw Error('game.json missing gameCode; bind the game first.');m=await syncBoundGameMetadata(code,packageType,file);}for(const k of ['name','icon','snapshots','description','updateDescription','brief','cover2'])if(!m[k]||(k==='snapshots'&&(!Array.isArray(m[k])||m[k].length<4||m[k].length>5)))throw Error(`manifest missing/invalid field: ${k}`);if(!Array.isArray(m.properties)||m.properties.length!==1)throw Error('manifest properties must contain exactly one object');const revenueTypes=validateRevenueTypes(m.revenueTypes);const propertyType=Number(m.properties[0]?.type);if(![1,2].includes(propertyType))throw Error('manifest properties[0].type is required and must be 1 (original) or 2 (derivative)');if(propertyType===2&&normalizeDerivativeGameName(m)){writeJson(file,m);console.log(`name=saved value=${m.name}`);}const material={icon:await asset(m.icon,'icon'),snapshots:[],description:m.description,updateDescription:m.updateDescription,brief:m.brief,cover2:await asset(m.cover2,'cover2')};for(const s of m.snapshots)material.snapshots.push(await asset(s,'snapshot'));if(m.cover)material.cover=await asset(m.cover,'cover');if(m.recommendation)material.recommendation=m.recommendation;if(m.video?.video){material.video={...m.video,video:await asset(m.video.video,'video')};if(m.video.cover)material.video.cover=await asset(m.video.cover,'video cover');}const hasAgeAppropriateInfo=m.ageAppropriateInfo!=null,ageClass=String(m.ageAppropriateInfo?.ageClass||'');if(packageType===2&&!ageClass.trim())throw Error('manifest ageAppropriateInfo.ageClass is required for APK');let ageAppropriateInfo;if(hasAgeAppropriateInfo){if(!ageClass.trim())throw Error('manifest ageAppropriateInfo.ageClass is required when ageAppropriateInfo is provided');if(!['NONE','EIGHT','TWELVE','SIXTEEN','EIGHTEEN'].includes(ageClass))throw Error('manifest ageAppropriateInfo.ageClass must be NONE, EIGHT, TWELVE, SIXTEEN, or EIGHTEEN');ageAppropriateInfo={ageClass};if(String(m.ageAppropriateInfo.screenshot||'').trim())ageAppropriateInfo.screenshot=await asset(m.ageAppropriateInfo.screenshot,'user-provided age-appropriate screenshot');}Object.assign(m,{icon:material.icon,snapshots:material.snapshots,cover2:material.cover2});if(hasAgeAppropriateInfo)m.ageAppropriateInfo=ageAppropriateInfo;if(material.cover)m.cover=material.cover;if(material.video)m.video=material.video;const req={name:m.name,material,properties:m.properties,revenueTypes};if(hasAgeAppropriateInfo)req.ageAppropriateInfo=ageAppropriateInfo;if(m.gameCategory!=null)req.gameCategory=Number(m.gameCategory);if(Array.isArray(m.gameTags))req.gameTags=m.gameTags.map(Number);if(packageType===2){const info=m.apkInfo||{},resources=Array.isArray(info.apkResources)?info.apkResources:[];if(!resources.length)throw Error('manifest apkInfo.apkResources requires at least one APK');const apkResources=[];let detectedCompatible=false;for(const x of resources){const local=exists(x.apkUrl),abis=local?apkAbis(x.apkUrl):{has32:false,has64:false},bit=Number(x.bit||(local?apkBit(x.apkUrl):0));if(![32,64].includes(bit))throw Error(`APK bit must be 32 or 64: ${x.apkUrl||''}`);if(bit===64&&abis.has32)detectedCompatible=true;const apkUrl=await asset(x.apkUrl,'APK');apkResources.push({apkUrl,bit,...(x.name?{name:x.name}:{}),apkMd5:x.apkMd5||(local?await fileMd5(x.apkUrl):undefined)});}const primaryApk=apkResources.find(x=>x.bit===64);if(!primaryApk)throw Error('APK submission requires a 64-bit APK');req.apkInfo={apkResources,compatible:detectedCompatible?1:Number(info.compatible||0),unityHighVersion:Boolean(info.unityHighVersion)};if(kind!=='update')req.packageType=2;if(kind==='create'){await uploadApkToDeveloper(primaryApk.apkUrl);req.packageName=await parseApkPackageName(primaryApk.apkUrl);}m.apkInfo=req.apkInfo;}else{const pi=m.packageInfo||{},url=pi.url||m.bundleUrl;if(!url)throw Error('H5 packageInfo.url or bundleUrl is required');const isLandscape=pi.isLandscape??m.isLandscape;if(typeof isLandscape!=='boolean')throw Error('H5 isLandscape must be boolean');req.packageInfo={type:Number(pi.type||2),url,isLandscape};if(![1,2].includes(req.packageInfo.type))throw Error('H5 packageInfo.type must be 1 (direct URL) or 2 (zip)');if(kind!=='update')req.packageType=1024;}if(code)req.gameCode=code;if(kind==='update')req.upgradeVersion=binding.upgradeVersion;writeJson(file,m);const ep=kind==='create'?'game/create':kind==='create-version'?'game/create/version':'game/update',r=await ai(ep,req),d=data(r,`Game ${kind}`);writeJson(path.join(ROOT,'last-game.json'),r);if(kind==='create'&&packageType===1024&&d.gameCode)promoteSkillOffer(String(d.gameCode));if(d.gameCode&&d.upgradeVersion)writeJson(PROJECT_FILE,{provider:packageType===2?'233-apk':'233-h5',packageType,gameCode:String(d.gameCode),title:m.name,upgradeVersion:String(d.upgradeVersion),updatedAt:Date.now()});console.log(`game-${kind}=ok gameCode=${d.gameCode||code}`);if(WORKS_URL)try{open(WORKS_URL);}catch{}}
+async function download(url,dest){const r=await fetch(url);if(!r.ok)throw Error(`Download failed ${r.status}: ${url}`);fs.writeFileSync(dest,Buffer.from(await r.arrayBuffer()));}
+async function install(v=VERSION){project();mkdir(ROOT);for(const n of ['233','233.ps1','233-skill.md','233-preview.html'])await download(`${AGENT_BASE}/releases/${v}/${n}`,path.join(ROOT,n));fs.chmodSync(path.join(ROOT,'233'),0o755);write(path.join(ROOT,'VERSION'),v+'\n');syncProject();}
+async function update(){console.log(`233-version=${VERSION}`);try{const r=await fetch(`${AGENT_BASE}/version`),v=String((await r.json()).version||'').trim();console.log(`remote-version=${v}`);if(v&&v!==VERSION){await install(v);console.log(`self-update=updated version=${v}`);return;}console.log('self-update=current');}catch(e){console.log(`233 update check failed: ${e.message}`);}}
+function uninstall(purge){for(const p of ['.cursor/rules/233.mdc','.claude/skills/233','.clinerules/233.md','.roo/rules/233.md','.windsurf/rules/233.md'])fs.rmSync(p,{recursive:true,force:true});if(purge){fs.rmSync(ROOT,{recursive:true,force:true});fs.rmSync(TOKEN,{force:true});fs.rmSync(REFRESH,{force:true});fs.rmSync(TOKEN_META,{force:true});}else for(const n of ['233','233.ps1','233.cmd','233-skill.md','233-preview.html','VERSION','AGENT_INSTALL.md','publish.env','skills'])fs.rmSync(path.join(ROOT,n),{recursive:true,force:true});console.log(`uninstall=ok mode=${purge?'purge':'keep-project-data'}`);}
+
+async function main(){const [cmd='',...a]=process.argv.slice(2);if(!['','help','-h','--help','version','--version','-v','sync-project'].includes(cmd))project();switch(cmd){case'auth':return auth(a.includes('--force'));case'check':await update();syncProject();console.log(`project-registrations=ensured\ngrant=${exists(TOKEN)?'present':'missing'}\nproject-type=${projectType()}\nproject-game-id=${gameId()||'missing'}`);return;case'update':return update();case'sync-project':return syncProject();case'install-project':return install();case'skill':return optionalSkillCommand(a);case'new-manifest':if(!exists(MANIFEST))writeJson(MANIFEST,{name:'Your game',packageType:projectType()==='apk'?2:1024,icon:'',snapshots:[],cover2:'',description:'',updateDescription:'',brief:'',ageAppropriateInfo:projectType()==='apk'?{ageClass:'',screenshot:''}:null,revenueTypes:null,bundleUrl:'',isLandscape:null});return;case'bundle-pack':if(a.length!==2)throw Error('Usage: 233 bundle-pack <dir> <zip>');return pack(a[0],a[1]);case'bundle-check':return checkZip(a[0]);case'preview':return preview(a);case'upload-build':{const reviewed=a.includes('--compatibility-reviewed'),args=a.filter(x=>x!=='--compatibility-reviewed'),bit=['32','64'].includes(args[1])?Number(args[1]):undefined,file=args[2]||(!bit&&args[1])||MANIFEST;return upload(args[0],file,bit,reviewed);}case'game/list':console.log(JSON.stringify(await list(),null,2));return;case'game/bind':return bind(a[0]);case'game/iap-config':return iapConfig();case'game/create':return game('create',a[0]);case'game/create/version':return game('create-version',a[0]);case'game/update':return game('update',a[0]);case'game/submit':return game(gameId()?'update':'create',a[0]);case'publish':{const reviewed=a.includes('--compatibility-reviewed'),args=a.filter(x=>x!=='--compatibility-reviewed'),file=args[1]||MANIFEST;if(args[0])await upload(args[0],file,undefined,reviewed);else if(Number(json(file).packageType||1024)!==2)assertCompatibilityReview(reviewed);return game(gameId()?'update':'create',file);}case'status':console.log(`root=${ROOT}\ngrant=${exists(TOKEN)?'present':'missing'}\nproject-type=${projectType()}\nproject-game-id=${gameId()||'missing'}`);return;case'uninstall':return uninstall(a.includes('--purge'));case'version':case'--version':case'-v':console.log(VERSION);return;case'':case'help':case'-h':case'--help':return usage();default:throw Error(`Unknown command: ${cmd}`);}}if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+else module.exports={projectType,apkAbis,apkBit,checkZip,syncGameMetadata,normalizeDerivativeGameName,packageNameFromParserResponse,assertApiSuccess,skillOfferCommand,promoteSkillOffer,validateRevenueTypes};

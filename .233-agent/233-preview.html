@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>233 游戏屏幕适配预览</title>
+  <style>
+    :root { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #282a30; background: #f7f7f5; --brand: #ff7210; --line: #e9e8e5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 68px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 17px; line-height: 1.25; letter-spacing: -.02em; }
+    .subtitle { margin: 3px 0 0; color: #8c8d93; font-size: 12px; }
+    .top-tag { flex: none; padding: 5px 10px; border-radius: 99px; background: #fff4ec; color: #b7530d; font-size: 12px; font-weight: 700; }
+    main { display: grid; grid-template-columns: 318px minmax(0, 1fr); min-height: calc(100vh - 68px); }
+    aside { padding: 22px 18px; background: #fff; border-right: 1px solid var(--line); }
+    .section-title { margin: 0 0 12px; color: #25262b; font-size: 13px; font-weight: 800; }
+    .control-section + .control-section { margin-top: 23px; padding-top: 21px; border-top: 1px solid var(--line); }
+    .field { display: block; color: #676970; font-size: 12px; font-weight: 600; }
+    .field > span { display: block; margin-bottom: 6px; }
+    input, select { width: 100%; height: 37px; padding: 0 10px; border: 1px solid #dededa; border-radius: 8px; outline: none; color: #282a30; background: #fff; }
+    select { appearance: none; padding-right: 39px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%236c6e75' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-position: right 14px center; background-repeat: no-repeat; background-size: 14px 14px; }
+    input:focus, select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px #ff72101d; }
+    input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; accent-color: var(--brand); }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin-top: 11px; }
+    .orientation-field { margin: 12px 0 0; padding: 0; border: 0; }
+    .orientation-field legend { margin-bottom: 6px; color: #676970; font-size: 12px; font-weight: 600; }
+    .orientation-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .orientation-option { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #dededa; border-radius: 8px; color: #3b3d43; cursor: pointer; }
+    .orientation-option:has(input:checked) { border-color: var(--brand); background: #fff4ec; color: #9e480d; }
+    .orientation-option input { flex: none; margin: 0; }
+    .inset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .inset { padding: 9px 5px; border: 1px solid #f1e6dd; border-radius: 8px; background: #fff9f5; text-align: center; }
+    .inset span { display: block; color: #8c7b70; font-size: 11px; }
+    .inset strong { display: block; margin-top: 2px; color: #9e480d; font-size: 16px; line-height: 1.25; }
+    .source { display: flex; align-items: flex-start; gap: 7px; margin: 0 0 12px; color: #9b550d; font-size: 12px; line-height: 1.45; }
+    .source::before { content: ""; width: 7px; height: 7px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--brand); }
+    .source[data-kind="unknown"] { color: #777980; }
+    .source[data-kind="unknown"]::before { background: #aaaeb5; }
+    .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 13px; }
+    .actions > :only-child { grid-column: 1 / -1; }
+    button { min-height: 36px; padding: 7px 10px; border: 1px solid #dededa; border-radius: 8px; color: #3b3d43; background: #fff; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
+    button:hover { border-color: #ffae75; background: #fff8f3; }
+    button:active { transform: translateY(1px); }
+    button.primary { color: white; border-color: var(--brand); background: var(--brand); }
+    button.primary:hover { background: #ec6407; }
+    button.full { width: 100%; }
+    .toggle { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: #676970; font-size: 12px; }
+    .toggle input { margin: 0; }
+    .note { margin: 12px 0 0; color: #898b91; font-size: 11px; line-height: 1.55; }
+    .workspace { min-width: 0; padding: 24px; overflow: auto; }
+    .workspace-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; max-width: 900px; margin: 0 auto 17px; }
+    .eyebrow { margin: 0 0 3px; color: var(--brand); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+    h2 { margin: 0; font-size: 20px; line-height: 1.3; }
+    .workspace-head p:last-child { margin: 4px 0 0; color: #888a90; font-size: 12px; }
+    .viewport-chip { flex: none; margin-top: 6px; padding: 6px 10px; border: 1px solid #e9e7e3; border-radius: 7px; color: #65676d; background: white; font-size: 12px; font-weight: 700; }
+    .stage { display: flex; align-items: flex-start; justify-content: center; min-height: 560px; padding: 25px; overflow: auto; border: 1px solid #eeece8; border-radius: 16px; background-color: #f0efed; background-image: radial-gradient(#dcdad6 0.8px, transparent 0.8px); background-size: 17px 17px; }
+    .device-wrap { position: relative; flex: none; overflow: hidden; border-radius: var(--device-radius, 60px); -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); }
+    .device { position: relative; flex: none; width: 409px; height: 868px; border: 8px solid #24252a; border-radius: 60px; overflow: hidden; background: transparent; box-shadow: 0 4px 0 #0d0e11, 0 22px 48px #29251f2b; }
+    .screen { position: absolute; inset: 0; border-radius: 52px; overflow: hidden; clip-path: inset(0 round 52px); isolation: isolate; transform: translateZ(0); }
+    iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 52px; clip-path: inset(0 round 52px); background: transparent; scrollbar-width: none; }
+    iframe::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .cutout { position: absolute; top: 0; left: 50%; z-index: 5; display: none; transform: translateX(-50%); pointer-events: none; background: #141518; }
+    .device[data-cutout="notch"] .cutout { display: block; width: 142px; height: 27px; border-radius: 0 0 18px 18px; }
+    .device[data-cutout="island"] .cutout { display: block; top: 9px; width: 112px; height: 29px; border-radius: 99px; }
+    .device[data-cutout="hole"] .cutout { display: block; top: 8px; width: 15px; height: 15px; border-radius: 50%; }
+    .device.landscape[data-cutout="notch"] .cutout { top: 50%; left: 0; width: 27px; height: 142px; border-radius: 0 18px 18px 0; transform: translateY(-50%); }
+    .device.landscape[data-cutout="island"] .cutout { top: 50%; left: 9px; width: 29px; height: 112px; transform: translateY(-50%); }
+    .device.landscape[data-cutout="hole"] .cutout { top: 50%; left: 8px; transform: translateY(-50%); }
+    .home-indicator { position: absolute; bottom: 7px; left: 50%; z-index: 5; display: none; width: 108px; height: 4px; border-radius: 99px; transform: translateX(-50%); background: #151515a8; pointer-events: none; }
+    .device[data-cutout="notch"] .home-indicator, .device[data-cutout="island"] .home-indicator { display: block; }
+    .device.landscape .home-indicator { top: 50%; right: 7px; bottom: auto; left: auto; width: 4px; height: 108px; transform: translateY(-50%); }
+    .guide { position: absolute; pointer-events: none; background: #ff721042; z-index: 3; }
+    .guide::after { position: absolute; padding: 2px 5px; color: #743300; background: #ffe1ca; font: 600 10px/1.4 system-ui; }
+    #top-guide { top: 0; left: 0; right: 0; border-bottom: 1px dashed #ff7210; }
+    #top-guide::after { content: "上安全区"; right: 20px; bottom: 0; }
+    #right-guide { top: 0; right: 0; bottom: 0; border-left: 1px dashed #ff7210; }
+    #bottom-guide { bottom: 0; left: 0; right: 0; border-top: 1px dashed #ff7210; }
+    #bottom-guide::after { content: "下安全区"; right: 20px; top: 0; }
+    #left-guide { top: 0; left: 0; bottom: 0; border-right: 1px dashed #ff7210; }
+    .device.hide-guides .guide { display: none; }
+    .report-card { max-width: 900px; margin: 18px auto 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .report-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .report-head h3 { margin: 0; font-size: 14px; }
+    .report-head button { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+    .quick-fix { margin-top: 10px; min-height: 30px; padding: 4px 9px; font-size: 12px; }
+    #report { margin: 11px 0 0; color: #676970; font: 12px/1.65 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #repair-guide { margin: 14px 0 0; padding: 12px 13px; border: 1px solid #f1e4da; border-radius: 8px; color: #6d4b35; background: #fffaf6; font: 12px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 740px) { main { display: flex; flex-direction: column; } .workspace { order: 0; padding: 18px; } aside { order: 1; border-right: 0; border-top: 1px solid var(--line); } }
+    @media (max-width: 520px) { .topbar { padding: 11px 15px; } .top-tag { display: none; } .workspace { padding: 14px; } .workspace-head { margin-bottom: 12px; } .workspace-head p:last-child { display: none; } .stage { min-height: 0; padding: 12px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div><h1>游戏屏幕适配预览</h1><p class="subtitle">本地预览 · 上传前检查</p></div></div>
+    <span class="top-tag">屏幕适配</span>
+  </header>
+  <main>
+    <aside>
+      <div class="control-section">
+        <p class="section-title">屏幕外观</p>
+        <label class="field" for="profile"><span>预览视口</span><select id="profile">
+          <optgroup label="国产 Android · 常规">
+            <option value="redmi-note-13">Redmi Note 13</option>
+            <option value="xiaomi-14">小米 14</option>
+            <option value="vivo-x100-pro">vivo X100 Pro</option>
+            <option value="oppo-reno11">OPPO Reno11</option>
+          </optgroup>
+          <optgroup label="国产 Android · 入门">
+            <option value="redmi-9a">Redmi 9A</option>
+            <option value="vivo-y17s">vivo Y17s</option>
+            <option value="oppo-a17">OPPO A17</option>
+          </optgroup>
+          <optgroup label="iPhone">
+            <option value="iphone-14-pro" selected>iPhone 14 Pro</option>
+            <option value="iphone-14-pro-max">iPhone 14 Pro Max</option>
+          </optgroup>
+          <optgroup label="边界测试"><option value="compact">320px 小屏边界</option></optgroup>
+          <option value="custom">自定义</option>
+        </select></label>
+        <p class="note" style="margin-top:7px">下方显示所选机型的参考 CSS 视口。Android 实际视口受显示缩放与宿主 WebView 影响；遮挡外观和安全区单独设置。</p>
+        <div class="field-grid">
+          <label class="field"><span>视口宽度</span><input id="width" type="number" min="240" max="2000" value="393"></label>
+          <label class="field"><span>视口高度</span><input id="height" type="number" min="240" max="2000" value="852"></label>
+        </div>
+        <fieldset class="orientation-field"><legend>屏幕方向</legend><div class="orientation-options">
+          <label class="orientation-option"><input type="radio" name="orientation" value="portrait" checked>竖屏</label>
+          <label class="orientation-option"><input type="radio" name="orientation" value="landscape">横屏</label>
+        </div></fieldset>
+        <label class="field" for="cutout" style="margin-top:11px"><span>顶部遮挡外观</span><select id="cutout"><option value="none">无</option><option value="hole">开孔</option><option value="notch">刘海</option><option value="island" selected>灵动岛</option></select></label>
+        <div class="actions"><button class="full" id="reload">重载游戏</button></div>
+        <p class="note">刘海与灵动岛只表示遮挡位置和外观；形状尺寸是示意图，不作为安全区数值。</p>
+      </div>
+      <div class="control-section">
+        <p class="section-title">安全区数据</p>
+        <p class="source" id="source" data-kind="baseline">233 适配检查基准 · 随方向和遮挡外观自动切换</p>
+        <div class="inset-grid" aria-label="233 预设安全区，单位 CSS px">
+          <div class="inset"><span>上</span><strong id="top">59</strong></div>
+          <div class="inset"><span>右</span><strong id="right">0</strong></div>
+          <div class="inset"><span>下</span><strong id="bottom">34</strong></div>
+          <div class="inset"><span>左</span><strong id="left">0</strong></div>
+        </div>
+        <label class="toggle"><input id="guides" type="checkbox" checked>显示安全区覆盖层</label>
+        <p class="note">这些值是 233 用于上传前检查的统一边界，方便提前发现遮挡风险；具体手机上的系统安全区仍以真机为准。</p>
+      </div>
+      <div class="control-section">
+        <button class="primary full" id="check">检查当前屏幕</button>
+        <p class="note">DOM 检查可发现横向溢出、文字和控件触及预设边界；Canvas、WebGL 与视觉裁切请直接查看游戏画面。</p>
+      </div>
+    </aside>
+    <section class="workspace">
+      <div class="workspace-head"><div><p class="eyebrow">LIVE PREVIEW</p><h2>实时游戏画面</h2><p>切换外观并观察关键操作区是否被遮挡</p></div><span class="viewport-chip" id="size-label">393 × 852 CSS px</span></div>
+      <div class="stage"><div class="device-wrap" id="device-wrap"><div class="device" id="device" data-cutout="island"><div class="screen">
+        <iframe id="game" title="游戏预览" src="/game/index.html"></iframe>
+        <div class="guide" id="top-guide"></div><div class="guide" id="right-guide"></div><div class="guide" id="bottom-guide"></div><div class="guide" id="left-guide"></div>
+        <div class="cutout" aria-hidden="true"></div><div class="home-indicator" aria-hidden="true"></div>
+      </div></div></div></div>
+      <section class="report-card"><div class="report-head"><h3>检查结果与修复建议</h3><button class="primary" id="copy-fix">复制给 Agent</button></div>
+        <button class="quick-fix" id="copy-top-fix">顶部文字进入安全区？复制专项修复任务</button>
+        <pre id="report" aria-live="polite">游戏加载后自动检查。</pre>
+        <pre id="repair-guide">游戏加载后生成针对当前安全区的修复任务。</pre>
+      </section>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const viewportSizes = {
+        compact: [320, 568], 'redmi-9a': [360, 800], 'vivo-y17s': [360, 806], 'oppo-a17': [360, 806],
+        'redmi-note-13': [393, 873], 'oppo-reno11': [393, 877], 'xiaomi-14': [400, 890],
+        'vivo-x100-pro': [420, 933], 'iphone-14-pro': [393, 852], 'iphone-14-pro-max': [430, 932]
+      };
+      const portraitSafeAreas = { none: [20, 0, 0, 0], hole: [24, 0, 24, 0], notch: [47, 0, 34, 0], island: [59, 0, 34, 0] };
+      const landscapeSafeArea = [0, 47, 21, 47];
+      const cutoutLabels = { none: '无', hole: '开孔', notch: '刘海', island: '灵动岛' };
+      const keys = ['width', 'height', 'top', 'right', 'bottom', 'left'];
+      const edges = ['top', 'right', 'bottom', 'left'];
+      const el = id => document.getElementById(id);
+      const game = el('game');
+      const device = el('device');
+      const params = new URLSearchParams(location.search);
+      const legacySizes = { small: 'compact', android: 'redmi-9a', ios: 'iphone-14-pro', island: 'iphone-14-pro', landscape: 'iphone-14-pro', '320x568': 'compact', '360x800': 'redmi-9a', '393x852': 'iphone-14-pro', '430x932': 'iphone-14-pro-max' };
+      const requestedSize = params.get('profile');
+      let safeAreaSource = '233 适配检查基准';
+      let currentCutout = 'island';
+      el('profile').value = viewportSizes[requestedSize] ? requestedSize : legacySizes[requestedSize] || 'iphone-14-pro';
+      document.querySelector(`input[name="orientation"][value="${params.get('orientation') === 'landscape' ? 'landscape' : 'portrait'}"]`).checked = true;
+      function orientation() { return document.querySelector('input[name="orientation"]:checked').value; }
+      function values() { return Object.fromEntries(keys.map(k => [k, Number(k === 'width' || k === 'height' ? el(k).value : el(k).textContent) || 0])); }
+      function setInsets(safe) { edges.forEach((edge, i) => { el(edge).textContent = safe[i]; }); }
+      function setBaseline() {
+        setInsets(orientation() === 'landscape' ? landscapeSafeArea : portraitSafeAreas[currentCutout]);
+        apply();
+      }
+      function apply() {
+        const v = values();
+        device.style.width = `${v.width + 16}px`;
+        device.style.height = `${v.height + 16}px`;
+        device.dataset.cutout = currentCutout;
+        device.classList.toggle('landscape', orientation() === 'landscape');
+        const stage = document.querySelector('.stage');
+        const compact = matchMedia('(max-width: 740px)').matches;
+        const scale = Math.min(1, Math.max(200, stage.clientWidth - (compact ? 28 : 52)) / (v.width + 16), compact ? 590 / (v.height + 16) : 1);
+        device.style.transformOrigin = 'top left';
+        device.style.transform = `scale(${scale})`;
+        el('device-wrap').style.width = `${Math.ceil((v.width + 16) * scale)}px`;
+        el('device-wrap').style.height = `${Math.ceil((v.height + 16) * scale)}px`;
+        el('device-wrap').style.setProperty('--device-radius', `${60 * scale}px`);
+        el('size-label').textContent = `${v.width} × ${v.height} CSS px`;
+        el('top-guide').style.height = `${v.top}px`;
+        el('right-guide').style.width = `${v.right}px`;
+        el('bottom-guide').style.height = `${v.bottom}px`;
+        el('left-guide').style.width = `${v.left}px`;
+        device.classList.toggle('hide-guides', !el('guides').checked);
+        window.setTimeout(inspect, 200);
+      }
+      function selectViewport(name) {
+        const size = viewportSizes[name];
+        if (size) {
+          el('width').value = orientation() === 'landscape' ? size[1] : size[0];
+          el('height').value = orientation() === 'landscape' ? size[0] : size[1];
+        }
+        setBaseline();
+      }
+      function setOrientation() {
+        const v = values();
+        el('width').value = orientation() === 'landscape' ? Math.max(v.width, v.height) : Math.min(v.width, v.height);
+        el('height').value = orientation() === 'landscape' ? Math.min(v.width, v.height) : Math.max(v.width, v.height);
+        setBaseline();
+      }
+      function inspect() {
+        const v = values();
+        const report = { profile: el('profile').value, orientation: orientation(), cutout: currentCutout, viewport: { width: v.width, height: v.height }, safeArea: Object.fromEntries(edges.map(edge => [edge, v[edge]])), safeAreaSource, horizontalOverflow: false, unsafeControls: [], unsafeTexts: [], notes: [] };
+        try {
+          const win = game.contentWindow;
+          const doc = win.document;
+          const root = doc.documentElement;
+          report.horizontalOverflow = Math.max(root.scrollWidth, doc.body ? doc.body.scrollWidth : 0) > win.innerWidth + 2;
+          const touchedEdges = rect => {
+            const touched = [];
+            if (rect.top < v.top) touched.push('顶部');
+            if (rect.right > win.innerWidth - v.right) touched.push('右侧');
+            if (rect.bottom > win.innerHeight - v.bottom) touched.push('底部');
+            if (rect.left < v.left) touched.push('左侧');
+            return touched;
+          };
+          const controls = doc.querySelectorAll('button, a, input, textarea, select, [role="button"], [tabindex]:not([tabindex="-1"])');
+          for (const control of controls) {
+            if (report.unsafeControls.length >= 30) { report.notes.push('仅显示前 30 个疑似遮挡的控件。'); break; }
+            const style = win.getComputedStyle(control);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            const rect = control.getBoundingClientRect();
+            if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= win.innerHeight) continue;
+            const edges = touchedEdges(rect);
+            if (edges.length) report.unsafeControls.push({ element: control.tagName.toLowerCase(), text: (control.getAttribute('aria-label') || control.textContent || control.id || '').trim().slice(0, 50), edges });
+          }
+          const walker = doc.createTreeWalker(doc.body || root, win.NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (report.unsafeTexts.length >= 30) { report.notes.push('仅显示前 30 处疑似遮挡的文字。'); break; }
+            const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!text || !node.parentElement || node.parentElement.closest('script, style, noscript, template, button, a, [role="button"]')) continue;
+            const parent = node.parentElement;
+            const style = win.getComputedStyle(parent);
+            if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+            const range = doc.createRange();
+            range.selectNodeContents(node);
+            for (const rect of range.getClientRects()) {
+              if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= win.innerHeight || rect.right <= 0 || rect.left >= win.innerWidth) continue;
+              const edges = touchedEdges(rect);
+              if (!edges.length) continue;
+              report.unsafeTexts.push({ element: parent.tagName.toLowerCase() + (parent.id ? `#${parent.id}` : ''), text: text.slice(0, 50), edges, top: Math.round(rect.top), bottom: Math.round(rect.bottom), shiftDown: edges.includes('顶部') ? Math.max(0, Math.ceil(v.top + 8 - rect.top)) : 0 });
+              break;
+            }
+          }
+          if (doc.body && doc.body.scrollHeight > win.innerHeight + 2) report.notes.push('页面可纵向滚动；请人工确认这是预期行为。');
+        } catch (error) { report.notes.push(`无法读取游戏 DOM：${error.message}`); }
+        window.__233PreviewReport = report;
+        const lines = [`参考机型 ${el('profile').selectedOptions[0].textContent}`, `场景 ${orientation() === 'landscape' ? '横屏' : '竖屏'} · ${cutoutLabels[currentCutout]}`, `视口 ${v.width} × ${v.height} CSS px · ${safeAreaSource}`, `横向溢出：${report.horizontalOverflow ? '发现' : '未发现'}`, `安全区 上${v.top} 右${v.right} 下${v.bottom} 左${v.left} · 触及控件 ${report.unsafeControls.length} 个、文字 ${report.unsafeTexts.length} 处`];
+        for (const item of report.unsafeControls) lines.push(`- ${item.element}「${item.text || '未命名'}」触及${item.edges.join('、')}`);
+        for (const item of report.unsafeTexts) lines.push(`- 文字「${item.text}」（${item.element}）触及${item.edges.join('、')}；顶部 y=${item.top}px～${item.bottom}px${item.shiftDown ? `，建议至少下移 ${item.shiftDown}px` : ''}`);
+        lines.push(...report.notes);
+        lines.push('遮挡外观仅供目测；Canvas、WebGL 与视觉裁切需人工查看。');
+        el('report').textContent = lines.join('\n');
+        el('repair-guide').textContent = repairGuide(report, false);
+        return report;
+      }
+      function repairGuide(report, reportedTopText) {
+        const v = values();
+        const topTexts = report.unsafeTexts.filter(item => item.edges.includes('顶部'));
+        const guide = [
+          '给 Agent 的修复任务：请定位并修改游戏源码中的布局，重新构建；不要只改 233 预览页、构建产物或复述检测结果。',
+          `当前视口 ${v.width}×${v.height} CSS px，${orientation() === 'landscape' ? '横屏' : '竖屏'}，${cutoutLabels[currentCutout]}；安全区上 ${v.top}px、右 ${v.right}px、下 ${v.bottom}px、左 ${v.left}px。`,
+        ];
+        if (reportedTopText) guide.push('用户目测反馈：游戏顶部文字进入上安全区。请把这项反馈作为需要修复的问题；即使自动报告显示“触及控件 0 个”或“文字 0 处”，也不要据此跳过。优先检查首屏最上方的标题、说明及其共同父容器。');
+        if (v.top > 0 && (reportedTopText || topTexts.length)) {
+          const targetTop = v.top + 8;
+          if (topTexts.length) {
+            const shift = Math.max(...topTexts.map(item => item.shiftDown));
+            guide.push(`自动定位到顶部文字：${topTexts.slice(0, 4).map(item => `「${item.text}」(${item.element}, y=${item.top}px)`).join('、')}。上安全区范围是 y=0～${v.top}px；请优先把这些文字共同父容器的 padding-top、margin-top 或 top 增加至少 ${shift}px，使最上方文字的可见边界达到 y≥${targetTop}px（含 8px 余量）。按现有布局选择合适的父容器，避免逐字移动或改变游戏逻辑。`);
+          } else {
+            guide.push(`上安全区范围是 y=0～${v.top}px，目标是最上方文字可见边界 y≥${targetTop}px（含 8px 余量）。请在实际游戏画面中找到进入该区域的文字，量出其当前顶部 y 值，再把其父容器的 padding-top、margin-top 或 top 至少增加 ${targetTop}-当前 y 值 px；不要仅因为 DOM 未定位到文字就忽略 Canvas、WebGL、伪元素或被遮挡的文字。`);
+          }
+        }
+        guide.push('处理报告中列出的越界控件、文字或横向溢出；只调整必要的布局，保持背景铺满屏幕。修改后重新构建并运行 bundle-check，在相同机型、方向和遮挡外观下打开 preview 复核；有顶部文字反馈时明确报告修复前后文字顶部 y 值。Canvas/WebGL 内容需看画面确认。');
+        return guide.join('\n');
+      }
+      function hideGameScrollbars() {
+        try {
+          const doc = game.contentDocument;
+          if (!doc || doc.getElementById('__233_preview_scrollbars')) return;
+          const style = doc.createElement('style');
+          style.id = '__233_preview_scrollbars';
+          style.textContent = 'html{height:100%!important;overflow:hidden!important} body{height:100%!important;overflow:auto!important} html,body,*{scrollbar-width:none!important} *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}';
+          (doc.head || doc.documentElement).appendChild(style);
+        } catch { /* External game navigation may make the iframe unreadable. */ }
+      }
+      el('profile').addEventListener('change', () => selectViewport(el('profile').value));
+      document.querySelectorAll('input[name="orientation"]').forEach(input => input.addEventListener('change', setOrientation));
+      for (const k of ['width', 'height']) el(k).addEventListener('change', () => {
+        el('profile').value = 'custom';
+        const v = values();
+        if (v.width !== v.height) document.querySelector(`input[name="orientation"][value="${v.width > v.height ? 'landscape' : 'portrait'}"]`).checked = true;
+        setBaseline();
+      });
+      el('cutout').addEventListener('change', () => { currentCutout = el('cutout').value; setBaseline(); });
+      el('guides').addEventListener('change', apply);
+      el('reload').addEventListener('click', () => { game.src = `/game/index.html?preview_reload=${Date.now()}`; });
+      el('check').addEventListener('click', inspect);
+      async function copyFix(reportedTopText, button) {
+        const report = inspect();
+        const guide = repairGuide(report, reportedTopText);
+        el('repair-guide').textContent = guide;
+        try {
+          await navigator.clipboard.writeText(`233 H5 屏幕适配预览修复请求\n预览地址：${location.href}\n\n${guide}\n\n检测数据：\n${el('report').textContent}`);
+          const original = button.textContent;
+          button.textContent = '已复制';
+          setTimeout(() => { button.textContent = original; }, 1800);
+        } catch { button.textContent = '复制失败'; }
+      }
+      el('copy-fix').addEventListener('click', event => copyFix(false, event.currentTarget));
+      el('copy-top-fix').addEventListener('click', event => copyFix(true, event.currentTarget));
+      window.addEventListener('resize', apply);
+      game.addEventListener('load', () => { hideGameScrollbars(); window.setTimeout(inspect, 400); });
+      selectViewport(el('profile').value);
+      if (params.has('safearea')) el('source').textContent = '233 适配检查基准 · 旧版 URL 安全区参数已忽略';
+    })();
+  </script>
+</body>
+</html>

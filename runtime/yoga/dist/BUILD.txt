@@ -1,0 +1,6 @@
+fish-yoga.js  built 2026-12-04T15:31:14Z
+yoga-layout   3.2.1 (node_modules/yoga-layout/dist/binaries/yoga-wasm-base64-esm.js)
+esbuild       0.25.12, format iife, target chrome80,safari15, minified
+size          120840 B (wasm 71736 B base64-embedded)
+wasm          features used: sign-ext (allowed: sign-ext, mutable-globals, nontrapping-fptoint, bulk-memory)
+global        window.FishYoga = { version, load(): Promise<embind module> }

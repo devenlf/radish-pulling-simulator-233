@@ -1,0 +1,37 @@
+{
+  "name": "拔萝卜模拟器",
+  "packageType": 1024,
+  "icon": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/072a25f5dd9b4a809713a8a848ad4665bdj.png",
+  "snapshots": [
+    "https://sakura-build-v2.233leyuan.com/developer/ai/resource/a2d640073c1e49fd916bf0e5889d495bqxs.jpg",
+    "https://sakura-build-v2.233leyuan.com/developer/ai/resource/43cc6b055aa44c34871bbc665497136ckfi.jpg",
+    "https://sakura-build-v2.233leyuan.com/developer/ai/resource/c6e70afdfb9c47a482a4f120917dc0eesqy.jpg",
+    "https://sakura-build-v2.233leyuan.com/developer/ai/resource/1c4bd493290f40ea90b3986a13a41a40ujt.jpg",
+    "https://sakura-build-v2.233leyuan.com/developer/ai/resource/3cf4ec96099d4a48bf1ffb215fdc5b46jpp.jpg"
+  ],
+  "cover2": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/76998e863df146048791d007de256043gmg.jpg",
+  "description": "本想只拔一根，回过神来，已经清了一片田。\n\n走进第一人称萝卜田，把埋在土里的萝卜一点点拔出来，再把收获卖成金币，升级工具和背包。手里的工具越强，眼前的田地就清得越快。\n\n【这根萝卜，到底有多长？】\n萝卜有长有短，拔取难度也不同。看着它一段段露出泥土，直到整根出土，再把收获装进背包。\n\n【从一根根拔，到一片片收】\n解锁按住拔取，用草叉翻起成片萝卜，用吸收器扫过田地，再试试榴弹器的范围收割。田里还会冒出会逃跑的活萝卜和爆炸萝卜，换把工具就有不同的手感。\n\n【收得越多，下次收得更快】\n收集、出售、升级、再出发。提升拔出力、作用范围和背包容量，逐步打开新的田地，让每次回程都有收获。\n\n【按自己的节奏开荒】\n经典模式慢慢积累，爆爽模式更快成长。手机横屏操作，左手摇杆移动，右手滑动瞄准、按键收割，享受把一片田收干净的过程。进度和最佳成绩保存在本机。",
+  "updateDescription": "新增“战绩”（主页、暂停菜单和顶栏原排行榜位置）：经典、爆爽各自的最佳成绩与累计数据，61 个称号可收集、佩戴并在称号墙查看；新增 ¥4.9 永久免广告卡（丰收福利页或设置中购买），开通后各项福利点一下直接领取；广告按钮写明奖励，完整看完到账更稳定；弹窗遮罩铺满全屏，工具升级页恢复每项图标。",
+  "brief": "从徒手拔萝卜，到吸收器与榴弹成片收割",
+  "ageAppropriateInfo": null,
+  "revenueTypes": [
+    1,
+    2
+  ],
+  "properties": [
+    {
+      "type": 1
+    }
+  ],
+  "bundleUrl": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/e252d68fa3ae4e699abb74aa2fd6d944lqi.zip",
+  "isLandscape": true,
+  "bundleEntry": "index.html",
+  "buildEntry": "index.html",
+  "bundleSize": 4345180,
+  "buildSize": 4345180,
+  "bundleMd5": "b1c32d7ff4f92c4f6d245db932870bba",
+  "video": {
+    "video": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/7c2bb8338eac4665aa87969d42f4c4a0pxl.mp4",
+    "cover": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/4b01de2c45be45bfb92df1b6a9c9c2f9shp.jpg"
+  }
+}

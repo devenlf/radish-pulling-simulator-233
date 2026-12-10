@@ -1,0 +1,111 @@
+// Hand-written (not generated). Urho3D/UrhoX unlit techniques used by the Lua:
+//   Techniques/NoTextureUnlit.xml       -> technique 0 (opaque)
+//   Techniques/DiffUnlitParticleAdd.xml -> technique 2 (add, ONE/ONE) + URHO_DIFFMAP + URHO_VERTEXCOLOR
+// Technique 1 (alpha) covers *UnlitAlpha variants. Property names are the Urho material
+// parameter names; values are used as-is (linear), like UrhoX.
+// See runtime/shaders/mapping.json ("techniques") and docs/port/workstreams/shaders.md.
+
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: urho-unlit-vs
+      frag: urho-unlit-fs
+      properties: &props
+        MatDiffColor:  { value: [0.6, 0.6, 0.6, 1] }
+        UOffset:       { value: [1, 0, 0, 0] }
+        VOffset:       { value: [0, 1, 0, 0] }
+        sDiffMap_srgb: { value: 1.0, target: urhoParams.z }
+        sDiffMap:      { value: white, editor: { parent: URHO_DIFFMAP } }
+  - name: alpha
+    passes:
+    - vert: urho-unlit-vs
+      frag: urho-unlit-fs
+      embeddedMacros: { CC_FORCE_FORWARD_SHADING: true }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState: { targets: [ { blend: true, blendSrc: src_alpha, blendDst: one_minus_src_alpha, blendSrcAlpha: src_alpha, blendDstAlpha: one_minus_src_alpha } ] }
+      properties: *props
+  - name: add
+    passes:
+    - vert: urho-unlit-vs
+      frag: urho-unlit-fs
+      embeddedMacros: { CC_FORCE_FORWARD_SHADING: true }
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState: { targets: [ { blend: true, blendSrc: one, blendDst: one, blendSrcAlpha: zero, blendDstAlpha: one } ] }
+      properties: *props
+}%
+
+CCProgram urho-unlit-macros %{
+  #pragma define-meta URHO_DIFFMAP
+  #pragma define-meta URHO_ALPHAMASK
+  #pragma define-meta URHO_VERTEXCOLOR
+  #define CC_SURFACES_USE_VERTEX_COLOR URHO_VERTEXCOLOR
+}%
+
+CCProgram urho-unlit-ubos %{
+  uniform UrhoUnlitParams {
+    vec4 MatDiffColor;
+    vec4 UOffset;
+    vec4 VOffset;
+    vec4 urhoParams;  // z sDiffMap_srgb
+  };
+}%
+
+CCProgram urho-unlit-vertex %{
+  // Urho GetTexCoord(): (dot(uv, UOffset.xy) + UOffset.w, dot(uv, VOffset.xy) + VOffset.w)
+  #define CC_SURFACES_VERTEX_MODIFY_UV
+  void SurfacesVertexModifyUV(inout SurfacesStandardVertexIntermediate In)
+  {
+    vec2 uv = In.texCoord;
+    In.texCoord = vec2(dot(uv, UOffset.xy) + UOffset.w, dot(uv, VOffset.xy) + VOffset.w);
+  }
+}%
+
+CCProgram urho-unlit-fragment %{
+  #if URHO_DIFFMAP
+    uniform sampler2D sDiffMap;
+  #endif
+
+  // Urho Unlit / UnlitParticle: MatDiffColor * diffuse texture * vertex colour.
+  #define CC_SURFACES_FRAGMENT_MODIFY_BASECOLOR_AND_TRANSPARENCY
+  vec4 SurfacesFragmentModifyBaseColorAndTransparency()
+  {
+    vec4 c = MatDiffColor;
+  #if URHO_DIFFMAP
+    vec4 t = texture(sDiffMap, FSInput_texcoord);
+    t.rgb = mix(t.rgb, t.rgb * t.rgb, urhoParams.z);  // sRGB texture -> linear
+    #if URHO_ALPHAMASK
+      if (t.a < 0.5) discard;
+    #endif
+    c *= t;
+  #endif
+  #if URHO_VERTEXCOLOR
+    c *= FSInput_vertexColor;
+  #endif
+    return c;
+  }
+}%
+
+CCProgram urho-unlit-vs %{
+  precision highp float;
+  #include <urho-unlit-macros>
+  #include <surfaces/effect-macros/common-macros>
+  #include <surfaces/includes/common-vs>
+  #include <urho-unlit-ubos>
+  #include <urho-unlit-vertex>
+  #include <surfaces/includes/standard-vs>
+  #include <shading-entries/main-functions/render-to-scene/vs>
+}%
+
+CCProgram urho-unlit-fs %{
+  precision highp float;
+  #include <urho-unlit-macros>
+  #include <surfaces/effect-macros/common-macros>
+  #include <surfaces/includes/common-fs>
+  #include <urho-unlit-ubos>
+  #include <urho-unlit-fragment>
+  #include <lighting-models/includes/unlit>
+  #include <surfaces/includes/unlit-fs>
+  #include <shading-entries/main-functions/render-to-scene/fs>
+}%

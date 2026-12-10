@@ -1,0 +1,218 @@
+// Hand-written (not generated). Urho3D/UrhoX PBR techniques used by the Lua:
+//   Techniques/PBR/PBRNoTexture.xml, PBRDiff.xml, PBRDiffNormal.xml -> technique 0 (opaque)
+//   Techniques/PBR/PBRNoTextureAlpha.xml                            -> technique 1 (alpha)
+// with defines URHO_DIFFMAP / URHO_NORMALMAP (+ optional URHO_ALPHAMASK, URHO_VERTEXCOLOR).
+// Property names are the Urho material parameter names. Values are used as-is (linear),
+// like UrhoX. See runtime/shaders/mapping.json ("techniques") and docs/port/workstreams/shaders.md.
+
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: urho-pbr-vs
+      frag: urho-pbr-fs
+      properties: &props
+        MatDiffColor:     { value: [1, 1, 1, 1] }
+        MatSpecColor:     { value: [0.5, 0.5, 0.5, 1] }
+        MatEmissiveColor: { value: [0, 0, 0, 0] }
+        MatEnvMapColor:   { value: [1, 1, 1, 1] }
+        UOffset:          { value: [1, 0, 0, 0] }
+        VOffset:          { value: [0, 1, 0, 0] }
+        Metallic:         { value: 0.0, target: urhoParams.x }
+        Roughness:        { value: 0.5, target: urhoParams.y }
+        sDiffMap_srgb:    { value: 1.0, target: urhoParams.z }
+        sNormalMap_srgb:  { value: 0.0, target: urhoParams.w }
+        sDiffMap:         { value: white, editor: { parent: URHO_DIFFMAP } }
+        sNormalMap:       { value: normal, editor: { parent: URHO_NORMALMAP } }
+    - &forward-add
+      vert: urho-pbr-vs
+      frag: urho-pbr-fs
+      phase: forward-add
+      propertyIndex: 0
+      embeddedMacros: { CC_FORWARD_ADD: true }
+      depthStencilState: { depthFunc: equal, depthTest: true, depthWrite: false }
+      blendState: { targets: [ { blend: true, blendSrc: one, blendDst: one, blendSrcAlpha: zero, blendDstAlpha: one } ] }
+    - &shadow-caster
+      vert: urho-pbr-shadow-vs
+      frag: urho-pbr-shadow-fs
+      phase: shadow-caster
+      propertyIndex: 0
+      rasterizerState: { cullMode: front }
+  - name: alpha
+    passes:
+    - vert: urho-pbr-vs
+      frag: urho-pbr-fs
+      embeddedMacros: { CC_FORCE_FORWARD_SHADING: true }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState: { targets: [ { blend: true, blendSrc: src_alpha, blendDst: one_minus_src_alpha, blendSrcAlpha: src_alpha, blendDstAlpha: one_minus_src_alpha } ] }
+      properties: *props
+    - vert: urho-pbr-vs
+      frag: urho-pbr-fs
+      phase: forward-add
+      propertyIndex: 0
+      embeddedMacros: { CC_FORWARD_ADD: true, CC_FORCE_FORWARD_SHADING: true }
+      depthStencilState: { depthFunc: less_equal, depthTest: true, depthWrite: false }
+      blendState: { targets: [ { blend: true, blendSrc: src_alpha, blendDst: one, blendSrcAlpha: zero, blendDstAlpha: one } ] }
+    - *shadow-caster
+}%
+
+CCProgram urho-pbr-macros %{
+  #pragma define-meta URHO_DIFFMAP
+  #pragma define-meta URHO_NORMALMAP
+  #pragma define-meta URHO_ALPHAMASK
+  #pragma define-meta URHO_VERTEXCOLOR
+
+  #define CC_SURFACES_USE_VERTEX_COLOR URHO_VERTEXCOLOR
+  #if URHO_NORMALMAP
+    #define CC_SURFACES_USE_TANGENT_SPACE 1
+  #endif
+}%
+
+CCProgram urho-pbr-ubos %{
+  uniform UrhoPbrParams {
+    vec4 MatDiffColor;
+    vec4 MatSpecColor;
+    vec4 MatEmissiveColor;
+    vec4 MatEnvMapColor;   // accepted for completeness; no env-cube technique is used
+    vec4 UOffset;
+    vec4 VOffset;
+    vec4 urhoParams;       // x Metallic, y Roughness, z sDiffMap_srgb, w sNormalMap_srgb
+  };
+}%
+
+CCProgram urho-pbr-vertex %{
+  #define CC_SURFACES_VERTEX_MODIFY_LOCAL_SHARED_DATA
+  void SurfacesVertexModifyLocalSharedData(inout SurfacesStandardVertexIntermediate In)
+  {
+  #if CC_SURFACES_USE_TANGENT_SPACE
+    // Meshes without tangents read a zero attribute: derive one from +X (Gram-Schmidt).
+    if (dot(In.tangent.xyz, In.tangent.xyz) < 1e-8) {
+      vec3 axis = abs(In.normal.x) > 0.99 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      In.tangent = vec4(normalize(axis - In.normal * dot(In.normal, axis)), 1.0);
+    }
+  #endif
+  }
+
+  // Urho GetTexCoord(): (dot(uv, UOffset.xy) + UOffset.w, dot(uv, VOffset.xy) + VOffset.w)
+  #define CC_SURFACES_VERTEX_MODIFY_UV
+  void SurfacesVertexModifyUV(inout SurfacesStandardVertexIntermediate In)
+  {
+    vec2 uv = In.texCoord;
+    In.texCoord = vec2(dot(uv, UOffset.xy) + UOffset.w, dot(uv, VOffset.xy) + VOffset.w);
+  }
+}%
+
+CCProgram urho-pbr-fragment %{
+  #if URHO_DIFFMAP
+    uniform sampler2D sDiffMap;
+  #endif
+  #if URHO_NORMALMAP
+    uniform sampler2D sNormalMap;
+  #endif
+
+  vec4 UrhoDiffColor()
+  {
+    vec4 c = MatDiffColor;
+  #if URHO_DIFFMAP
+    vec4 t = texture(sDiffMap, FSInput_texcoord);
+    t.rgb = mix(t.rgb, t.rgb * t.rgb, urhoParams.z);  // sRGB texture -> linear
+    c *= t;
+  #endif
+  #if URHO_VERTEXCOLOR
+    c *= FSInput_vertexColor;
+  #endif
+    return c;
+  }
+
+  #define CC_SURFACES_FRAGMENT_MODIFY_BASECOLOR_AND_TRANSPARENCY
+  vec4 SurfacesFragmentModifyBaseColorAndTransparency()
+  {
+    vec4 c = UrhoDiffColor();
+  #if URHO_ALPHAMASK
+    if (c.a < 0.5) discard;
+  #endif
+    return c;
+  }
+
+  #define CC_SURFACES_FRAGMENT_ALPHA_CLIP_ONLY
+  void SurfacesFragmentAlphaClipOnly()
+  {
+  #if URHO_ALPHAMASK
+    if (UrhoDiffColor().a < 0.5) discard;
+  #endif
+  }
+
+  #define CC_SURFACES_FRAGMENT_MODIFY_WORLD_NORMAL
+  vec3 SurfacesFragmentModifyWorldNormal()
+  {
+    vec3 n = normalize(FSInput_worldNormal);
+  #if URHO_NORMALMAP
+    vec3 t = FSInput_worldTangent;
+    if (dot(t, t) > 1e-8) {
+      t = normalize(t);
+      vec4 nm = texture(sNormalMap, FSInput_texcoord);
+      nm.rgb = mix(nm.rgb, nm.rgb * nm.rgb, urhoParams.w);
+      vec3 d = normalize(nm.rgb * 2.0 - 1.0);            // Urho DecodeNormal (unpacked RGB)
+      vec3 b = cross(n, t) * FSInput_mirrorNormal;        // == mirrored Urho B = cross(T, N) * w
+      n = normalize(t * d.x + b * d.y + n * d.z);
+    }
+  #endif
+    return n;
+  }
+
+  #define CC_SURFACES_FRAGMENT_MODIFY_EMISSIVE
+  vec3 SurfacesFragmentModifyEmissive()
+  {
+    return MatEmissiveColor.rgb;
+  }
+
+  // ao, roughness, metallic, specularIntensity. Urho F0 = 0.08 * MatSpecColor.rgb; Cocos F0 = 0.08 * specularIntensity.
+  #define CC_SURFACES_FRAGMENT_MODIFY_PBRPARAMS
+  vec4 SurfacesFragmentModifyPBRParams()
+  {
+    return vec4(1.0, clamp(urhoParams.y, 0.004, 1.0), clamp(urhoParams.x, 0.0, 1.0), dot(MatSpecColor.rgb, vec3(1.0 / 3.0)));
+  }
+}%
+
+CCProgram urho-pbr-vs %{
+  precision highp float;
+  #include <urho-pbr-macros>
+  #include <surfaces/effect-macros/common-macros>
+  #include <surfaces/includes/common-vs>
+  #include <urho-pbr-ubos>
+  #include <urho-pbr-vertex>
+  #include <surfaces/includes/standard-vs>
+  #include <shading-entries/main-functions/render-to-scene/vs>
+}%
+
+CCProgram urho-pbr-fs %{
+  precision highp float;
+  #include <urho-pbr-macros>
+  #include <surfaces/effect-macros/common-macros>
+  #include <surfaces/includes/common-fs>
+  #include <urho-pbr-ubos>
+  #include <urho-pbr-fragment>
+  #include <lighting-models/includes/standard>
+  #include <surfaces/includes/standard-fs>
+  #include <shading-entries/main-functions/render-to-scene/fs>
+}%
+
+CCProgram urho-pbr-shadow-vs %{
+  precision highp float;
+  #include <urho-pbr-macros>
+  #include <surfaces/effect-macros/render-to-shadowmap>
+  #include <surfaces/includes/common-vs>
+  #include <urho-pbr-ubos>
+  #include <urho-pbr-vertex>
+  #include <shading-entries/main-functions/render-to-shadowmap/vs>
+}%
+
+CCProgram urho-pbr-shadow-fs %{
+  precision highp float;
+  #include <urho-pbr-macros>
+  #include <surfaces/effect-macros/render-to-shadowmap>
+  #include <surfaces/includes/common-fs>
+  #include <urho-pbr-ubos>
+  #include <urho-pbr-fragment>
+  #include <shading-entries/main-functions/render-to-shadowmap/fs>
+}%

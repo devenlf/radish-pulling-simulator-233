@@ -1,0 +1,10 @@
+{
+  "https://developer-api.mgsapi.online|game:UDgQgTylrpgP4xyoFHTX": {
+    "choice": "both",
+    "recordedAt": "2026-12-06T14:38:09.956Z"
+  },
+  "https://developer-api.mgsapi.online|game:UDgQgTylrpgP4xyoFHTX|sensitive-word": {
+    "choice": "not-needed",
+    "recordedAt": "2026-12-05T01:07:28.983Z"
+  }
+}

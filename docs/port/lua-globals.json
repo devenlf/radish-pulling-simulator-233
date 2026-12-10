@@ -1,0 +1,1869 @@
+{
+ "engineGlobals": {
+  "nvgRGBA": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 2,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 8,
+   "urhox-libs/UI/Components/SkillTree.lua": 8,
+   "urhox-libs/UI/Core/Theme.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 32,
+   "urhox-libs/UI/Widgets/Accordion.lua": 17,
+   "urhox-libs/UI/Widgets/Alert.lua": 16,
+   "urhox-libs/UI/Widgets/Avatar.lua": 9,
+   "urhox-libs/UI/Widgets/Badge.lua": 5,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 1,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 7,
+   "urhox-libs/UI/Widgets/Card.lua": 3,
+   "urhox-libs/UI/Widgets/Carousel.lua": 11,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 4,
+   "urhox-libs/UI/Widgets/Chip.lua": 13,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 39,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 23,
+   "urhox-libs/UI/Widgets/Divider.lua": 4,
+   "urhox-libs/UI/Widgets/Drawer.lua": 18,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 15,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 7,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 13,
+   "urhox-libs/UI/Widgets/Label.lua": 5,
+   "urhox-libs/UI/Widgets/List.lua": 11,
+   "urhox-libs/UI/Widgets/Menu.lua": 9,
+   "urhox-libs/UI/Widgets/Modal.lua": 12,
+   "urhox-libs/UI/Widgets/Pagination.lua": 24,
+   "urhox-libs/UI/Widgets/Popover.lua": 6,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 6,
+   "urhox-libs/UI/Widgets/RichText.lua": 10,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 4,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 6,
+   "urhox-libs/UI/Widgets/Slider.lua": 11,
+   "urhox-libs/UI/Widgets/Stepper.lua": 10,
+   "urhox-libs/UI/Widgets/Table.lua": 12,
+   "urhox-libs/UI/Widgets/Tabs.lua": 13,
+   "urhox-libs/UI/Widgets/TextField.lua": 7,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 19,
+   "urhox-libs/UI/Widgets/Timeline.lua": 2,
+   "urhox-libs/UI/Widgets/Toast.lua": 17,
+   "urhox-libs/UI/Widgets/Toggle.lua": 5,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 5,
+   "urhox-libs/UI/Widgets/Tree.lua": 8
+  },
+  "nvgFillColor": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 2,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 7,
+   "urhox-libs/UI/Components/SkillTree.lua": 3,
+   "urhox-libs/UI/Core/Widget.lua": 15,
+   "urhox-libs/UI/Widgets/Accordion.lua": 12,
+   "urhox-libs/UI/Widgets/Alert.lua": 6,
+   "urhox-libs/UI/Widgets/Avatar.lua": 9,
+   "urhox-libs/UI/Widgets/Badge.lua": 3,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 5,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 16,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 10,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Chip.lua": 9,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 17,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 29,
+   "urhox-libs/UI/Widgets/Divider.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 9,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 11,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 6,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 28,
+   "urhox-libs/UI/Widgets/Label.lua": 4,
+   "urhox-libs/UI/Widgets/List.lua": 9,
+   "urhox-libs/UI/Widgets/Menu.lua": 9,
+   "urhox-libs/UI/Widgets/Modal.lua": 8,
+   "urhox-libs/UI/Widgets/Pagination.lua": 7,
+   "urhox-libs/UI/Widgets/Popover.lua": 7,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 3,
+   "urhox-libs/UI/Widgets/Rating.lua": 4,
+   "urhox-libs/UI/Widgets/RichText.lua": 9,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 4,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 6,
+   "urhox-libs/UI/Widgets/Slider.lua": 4,
+   "urhox-libs/UI/Widgets/Stepper.lua": 7,
+   "urhox-libs/UI/Widgets/Table.lua": 20,
+   "urhox-libs/UI/Widgets/Tabs.lua": 11,
+   "urhox-libs/UI/Widgets/TextField.lua": 4,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 18,
+   "urhox-libs/UI/Widgets/Timeline.lua": 11,
+   "urhox-libs/UI/Widgets/Toast.lua": 11,
+   "urhox-libs/UI/Widgets/Toggle.lua": 4,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 4,
+   "urhox-libs/UI/Widgets/Tree.lua": 9
+  },
+  "nvgBeginPath": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 3,
+   "urhox-libs/UI/Components/SkillTree.lua": 4,
+   "urhox-libs/UI/Core/Widget.lua": 16,
+   "urhox-libs/UI/Widgets/Accordion.lua": 12,
+   "urhox-libs/UI/Widgets/Alert.lua": 9,
+   "urhox-libs/UI/Widgets/Avatar.lua": 9,
+   "urhox-libs/UI/Widgets/Badge.lua": 3,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 3,
+   "urhox-libs/UI/Widgets/Calendar.lua": 12,
+   "urhox-libs/UI/Widgets/Card.lua": 3,
+   "urhox-libs/UI/Widgets/Carousel.lua": 5,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 3,
+   "urhox-libs/UI/Widgets/Chip.lua": 7,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 23,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 17,
+   "urhox-libs/UI/Widgets/Divider.lua": 3,
+   "urhox-libs/UI/Widgets/Drawer.lua": 11,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 4,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 6,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 6,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 5,
+   "urhox-libs/UI/Widgets/Menu.lua": 3,
+   "urhox-libs/UI/Widgets/Modal.lua": 7,
+   "urhox-libs/UI/Widgets/Pagination.lua": 8,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 4,
+   "urhox-libs/UI/Widgets/Rating.lua": 4,
+   "urhox-libs/UI/Widgets/RichText.lua": 3,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 4,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 4,
+   "urhox-libs/UI/Widgets/Slider.lua": 6,
+   "urhox-libs/UI/Widgets/Sprite.lua": 2,
+   "urhox-libs/UI/Widgets/Stepper.lua": 5,
+   "urhox-libs/UI/Widgets/Table.lua": 8,
+   "urhox-libs/UI/Widgets/Tabs.lua": 7,
+   "urhox-libs/UI/Widgets/TextField.lua": 3,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 12,
+   "urhox-libs/UI/Widgets/Timeline.lua": 9,
+   "urhox-libs/UI/Widgets/Toast.lua": 12,
+   "urhox-libs/UI/Widgets/Toggle.lua": 4,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 7
+  },
+  "nvgFill": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 3,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/Widget.lua": 22,
+   "urhox-libs/UI/Widgets/Accordion.lua": 7,
+   "urhox-libs/UI/Widgets/Alert.lua": 2,
+   "urhox-libs/UI/Widgets/Avatar.lua": 9,
+   "urhox-libs/UI/Widgets/Badge.lua": 2,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 10,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 5,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 6,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 17,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 13,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 9,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 7,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 5,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 9,
+   "urhox-libs/UI/Widgets/List.lua": 3,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 7,
+   "urhox-libs/UI/Widgets/Pagination.lua": 6,
+   "urhox-libs/UI/Widgets/Popover.lua": 3,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 3,
+   "urhox-libs/UI/Widgets/Rating.lua": 4,
+   "urhox-libs/UI/Widgets/RichText.lua": 2,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 4,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 6,
+   "urhox-libs/UI/Widgets/Slider.lua": 4,
+   "urhox-libs/UI/Widgets/Sprite.lua": 2,
+   "urhox-libs/UI/Widgets/Stepper.lua": 2,
+   "urhox-libs/UI/Widgets/Table.lua": 3,
+   "urhox-libs/UI/Widgets/Tabs.lua": 9,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 10,
+   "urhox-libs/UI/Widgets/Timeline.lua": 6,
+   "urhox-libs/UI/Widgets/Toast.lua": 9,
+   "urhox-libs/UI/Widgets/Toggle.lua": 3,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 3,
+   "urhox-libs/UI/Widgets/Tree.lua": 4
+  },
+  "nvgLineTo": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 14,
+   "urhox-libs/UI/Widgets/Accordion.lua": 3,
+   "urhox-libs/UI/Widgets/Alert.lua": 9,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 9,
+   "urhox-libs/UI/Widgets/Calendar.lua": 4,
+   "urhox-libs/UI/Widgets/Card.lua": 2,
+   "urhox-libs/UI/Widgets/Carousel.lua": 4,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Chip.lua": 2,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 5,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 9,
+   "urhox-libs/UI/Widgets/Divider.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 6,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 5,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 2,
+   "urhox-libs/UI/Widgets/List.lua": 1,
+   "urhox-libs/UI/Widgets/Menu.lua": 5,
+   "urhox-libs/UI/Widgets/Modal.lua": 6,
+   "urhox-libs/UI/Widgets/Pagination.lua": 10,
+   "urhox-libs/UI/Widgets/Popover.lua": 8,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Stepper.lua": 2,
+   "urhox-libs/UI/Widgets/Table.lua": 4,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 2,
+   "urhox-libs/UI/Widgets/Timeline.lua": 2,
+   "urhox-libs/UI/Widgets/Toast.lua": 8,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 8,
+   "urhox-libs/UI/Widgets/Tree.lua": 11
+  },
+  "Vector3": {
+   "scripts/Game/Environment.lua": 13,
+   "scripts/Game/GateGuide.lua": 1,
+   "scripts/Game/LivingHUD.lua": 2,
+   "scripts/Game/LivingWorld.lua": 11,
+   "scripts/Game/Player.lua": 10,
+   "scripts/Game/SupplyWorld.lua": 34,
+   "scripts/Game/World.lua": 70
+  },
+  "nvgStroke": {
+   "urhox-libs/UI/Components/ItemTooltip.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Accordion.lua": 5,
+   "urhox-libs/UI/Widgets/Alert.lua": 10,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Calendar.lua": 2,
+   "urhox-libs/UI/Widgets/Card.lua": 2,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Chip.lua": 4,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 16,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 10,
+   "urhox-libs/UI/Widgets/Divider.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 4,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 3,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 2,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 4,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 4,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Slider.lua": 2,
+   "urhox-libs/UI/Widgets/Stepper.lua": 3,
+   "urhox-libs/UI/Widgets/Table.lua": 5,
+   "urhox-libs/UI/Widgets/Tabs.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 3,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 7,
+   "urhox-libs/UI/Widgets/Timeline.lua": 3,
+   "urhox-libs/UI/Widgets/Toast.lua": 6,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 5
+  },
+  "nvgText": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 4,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Widgets/Accordion.lua": 3,
+   "urhox-libs/UI/Widgets/Alert.lua": 6,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 4,
+   "urhox-libs/UI/Widgets/Button.lua": 2,
+   "urhox-libs/UI/Widgets/Calendar.lua": 5,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 3,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 4,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 11,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 4,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 13,
+   "urhox-libs/UI/Widgets/Label.lua": 4,
+   "urhox-libs/UI/Widgets/List.lua": 6,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 2,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 6,
+   "urhox-libs/UI/Widgets/Stepper.lua": 5,
+   "urhox-libs/UI/Widgets/Table.lua": 6,
+   "urhox-libs/UI/Widgets/Tabs.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 6,
+   "urhox-libs/UI/Widgets/Timeline.lua": 5,
+   "urhox-libs/UI/Widgets/Toast.lua": 1,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 3
+  },
+  "nvgFontSize": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 6,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/UI.lua": 3,
+   "urhox-libs/UI/Widgets/Accordion.lua": 5,
+   "urhox-libs/UI/Widgets/Alert.lua": 7,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/Badge.lua": 2,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 4,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 4,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 5,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 7,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 11,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 7,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 5,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 7,
+   "urhox-libs/UI/Widgets/Stepper.lua": 5,
+   "urhox-libs/UI/Widgets/Table.lua": 6,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 5,
+   "urhox-libs/UI/Widgets/Timeline.lua": 4,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 2,
+   "urhox-libs/UI/Widgets/Tree.lua": 3
+  },
+  "nvgStrokeColor": {
+   "urhox-libs/UI/Components/ItemTooltip.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 3,
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Accordion.lua": 5,
+   "urhox-libs/UI/Widgets/Alert.lua": 5,
+   "urhox-libs/UI/Widgets/Badge.lua": 2,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Calendar.lua": 2,
+   "urhox-libs/UI/Widgets/Card.lua": 2,
+   "urhox-libs/UI/Widgets/Carousel.lua": 4,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Chip.lua": 4,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 16,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 10,
+   "urhox-libs/UI/Widgets/Divider.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 4,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 3,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 2,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 4,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Slider.lua": 3,
+   "urhox-libs/UI/Widgets/Stepper.lua": 3,
+   "urhox-libs/UI/Widgets/Table.lua": 5,
+   "urhox-libs/UI/Widgets/Tabs.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 3,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 7,
+   "urhox-libs/UI/Widgets/Timeline.lua": 3,
+   "urhox-libs/UI/Widgets/Toast.lua": 6,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 3
+  },
+  "nvgStrokeWidth": {
+   "urhox-libs/UI/Components/ItemTooltip.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 3,
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Accordion.lua": 5,
+   "urhox-libs/UI/Widgets/Alert.lua": 5,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Calendar.lua": 2,
+   "urhox-libs/UI/Widgets/Card.lua": 2,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Chip.lua": 4,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 16,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 10,
+   "urhox-libs/UI/Widgets/Divider.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 4,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 3,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 2,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 4,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Slider.lua": 2,
+   "urhox-libs/UI/Widgets/Stepper.lua": 3,
+   "urhox-libs/UI/Widgets/Table.lua": 5,
+   "urhox-libs/UI/Widgets/Tabs.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 3,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 7,
+   "urhox-libs/UI/Widgets/Timeline.lua": 3,
+   "urhox-libs/UI/Widgets/Toast.lua": 6,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 3
+  },
+  "nvgRoundedRect": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 3,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Alert.lua": 4,
+   "urhox-libs/UI/Widgets/Avatar.lua": 5,
+   "urhox-libs/UI/Widgets/Badge.lua": 2,
+   "urhox-libs/UI/Widgets/Calendar.lua": 9,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 4,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Chip.lua": 4,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 13,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 12,
+   "urhox-libs/UI/Widgets/Drawer.lua": 1,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 3,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 5,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 4,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 4,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 4,
+   "urhox-libs/UI/Widgets/Slider.lua": 6,
+   "urhox-libs/UI/Widgets/Stepper.lua": 4,
+   "urhox-libs/UI/Widgets/Table.lua": 1,
+   "urhox-libs/UI/Widgets/Tabs.lua": 3,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 10,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Toggle.lua": 4,
+   "urhox-libs/UI/Widgets/Tree.lua": 2
+  },
+  "nvgTextAlign": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Accordion.lua": 3,
+   "urhox-libs/UI/Widgets/Alert.lua": 6,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 4,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 3,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 3,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 9,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 8,
+   "urhox-libs/UI/Widgets/Label.lua": 3,
+   "urhox-libs/UI/Widgets/List.lua": 5,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 5,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 6,
+   "urhox-libs/UI/Widgets/Stepper.lua": 3,
+   "urhox-libs/UI/Widgets/Table.lua": 6,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 5,
+   "urhox-libs/UI/Widgets/Timeline.lua": 5,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 2,
+   "urhox-libs/UI/Widgets/Tree.lua": 2
+  },
+  "nvgMoveTo": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Accordion.lua": 2,
+   "urhox-libs/UI/Widgets/Alert.lua": 7,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 3,
+   "urhox-libs/UI/Widgets/Calendar.lua": 2,
+   "urhox-libs/UI/Widgets/Card.lua": 2,
+   "urhox-libs/UI/Widgets/Carousel.lua": 2,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 2,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 3,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 5,
+   "urhox-libs/UI/Widgets/Divider.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 3,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 3,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 2,
+   "urhox-libs/UI/Widgets/List.lua": 1,
+   "urhox-libs/UI/Widgets/Menu.lua": 3,
+   "urhox-libs/UI/Widgets/Modal.lua": 6,
+   "urhox-libs/UI/Widgets/Pagination.lua": 6,
+   "urhox-libs/UI/Widgets/Popover.lua": 4,
+   "urhox-libs/UI/Widgets/Rating.lua": 3,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Stepper.lua": 2,
+   "urhox-libs/UI/Widgets/Table.lua": 4,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 2,
+   "urhox-libs/UI/Widgets/Timeline.lua": 2,
+   "urhox-libs/UI/Widgets/Toast.lua": 7,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 4,
+   "urhox-libs/UI/Widgets/Tree.lua": 7
+  },
+  "nvgFontFace": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 2,
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/UI.lua": 3,
+   "urhox-libs/UI/Widgets/Accordion.lua": 3,
+   "urhox-libs/UI/Widgets/Alert.lua": 7,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/Badge.lua": 2,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 4,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 4,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 4,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 6,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 6,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 6,
+   "urhox-libs/UI/Widgets/Menu.lua": 3,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 5,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Stepper.lua": 3,
+   "urhox-libs/UI/Widgets/Table.lua": 3,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 4,
+   "urhox-libs/UI/Widgets/Timeline.lua": 4,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 2,
+   "urhox-libs/UI/Widgets/Tree.lua": 2
+  },
+  "NVG_ALIGN_MIDDLE": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Style.lua": 2,
+   "urhox-libs/UI/Widgets/Accordion.lua": 2,
+   "urhox-libs/UI/Widgets/Alert.lua": 4,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 4,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 3,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 3,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 9,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 8,
+   "urhox-libs/UI/Widgets/Label.lua": 3,
+   "urhox-libs/UI/Widgets/List.lua": 5,
+   "urhox-libs/UI/Widgets/Menu.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 3,
+   "urhox-libs/UI/Widgets/Stepper.lua": 2,
+   "urhox-libs/UI/Widgets/Table.lua": 6,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 5,
+   "urhox-libs/UI/Widgets/Timeline.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 2
+  },
+  "NVG_ALIGN_LEFT": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 1,
+   "urhox-libs/UI/Core/Style.lua": 2,
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Accordion.lua": 2,
+   "urhox-libs/UI/Widgets/Alert.lua": 3,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 2,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 1,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 2,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 3,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 3,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 2,
+   "urhox-libs/UI/Widgets/Menu.lua": 2,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Popover.lua": 5,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 5,
+   "urhox-libs/UI/Widgets/Stepper.lua": 1,
+   "urhox-libs/UI/Widgets/Table.lua": 3,
+   "urhox-libs/UI/Widgets/TextField.lua": 2,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 1,
+   "urhox-libs/UI/Widgets/Timeline.lua": 2,
+   "urhox-libs/UI/Widgets/Toast.lua": 1,
+   "urhox-libs/UI/Widgets/Toggle.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "NVG_ALIGN_CENTER_VISUAL": {
+   "urhox-libs/UI/Core/Style.lua": 1,
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Alert.lua": 3,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 4,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Chip.lua": 2,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 1,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 6,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/FileUpload.lua": 5,
+   "urhox-libs/UI/Widgets/Label.lua": 3,
+   "urhox-libs/UI/Widgets/List.lua": 3,
+   "urhox-libs/UI/Widgets/Menu.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Stepper.lua": 2,
+   "urhox-libs/UI/Widgets/Table.lua": 5,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 4,
+   "urhox-libs/UI/Widgets/Timeline.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "nvgSave": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 4,
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Accordion.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 3,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 2,
+   "urhox-libs/UI/Widgets/Label.lua": 2,
+   "urhox-libs/UI/Widgets/Modal.lua": 3,
+   "urhox-libs/UI/Widgets/Panel.lua": 1,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2,
+   "urhox-libs/UI/Widgets/SimpleGrid.lua": 1,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 1,
+   "urhox-libs/UI/Widgets/Svg.lua": 1,
+   "urhox-libs/UI/Widgets/Tabs.lua": 3,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "nvgRestore": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 4,
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Accordion.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 3,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 3,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 2,
+   "urhox-libs/UI/Widgets/Label.lua": 2,
+   "urhox-libs/UI/Widgets/Modal.lua": 3,
+   "urhox-libs/UI/Widgets/Panel.lua": 1,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2,
+   "urhox-libs/UI/Widgets/SimpleGrid.lua": 1,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 1,
+   "urhox-libs/UI/Widgets/Svg.lua": 1,
+   "urhox-libs/UI/Widgets/Tabs.lua": 3,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 2,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "nvgRect": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 10,
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 8,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 6,
+   "urhox-libs/UI/Widgets/Modal.lua": 2,
+   "urhox-libs/UI/Widgets/Pagination.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 2,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 2,
+   "urhox-libs/UI/Widgets/Table.lua": 1,
+   "urhox-libs/UI/Widgets/Tabs.lua": 3,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 1
+  },
+  "input": {
+   "scripts/Game/Player.lua": 12,
+   "scripts/Game/Views.lua": 2,
+   "scripts/main.lua": 13,
+   "urhox-libs/Platform/PlatformUtils.lua": 1,
+   "urhox-libs/UI/Core/InputAdapter.lua": 2,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 8
+  },
+  "nvgCircle": {
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Core/Widget.lua": 2,
+   "urhox-libs/UI/Widgets/Avatar.lua": 8,
+   "urhox-libs/UI/Widgets/Badge.lua": 3,
+   "urhox-libs/UI/Widgets/Calendar.lua": 1,
+   "urhox-libs/UI/Widgets/Chip.lua": 2,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 2,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 3,
+   "urhox-libs/UI/Widgets/Timeline.lua": 8,
+   "urhox-libs/UI/Widgets/Toast.lua": 4
+  },
+  "Quaternion": {
+   "scripts/Game/Environment.lua": 5,
+   "scripts/Game/LivingWorld.lua": 4,
+   "scripts/Game/Player.lua": 2,
+   "scripts/Game/SupplyWorld.lua": 4,
+   "scripts/Game/World.lua": 19
+  },
+  "log": {
+   "urhox-libs/Sprite/SpriteSheet.lua": 8,
+   "urhox-libs/UI/Core/Style.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 4,
+   "urhox-libs/UI/Core/UILoader.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 14,
+   "urhox-libs/UI/Widgets/Svg.lua": 3,
+   "urhox-libs/UI/init.lua": 2
+  },
+  "nvgIntersectScissor": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 1,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 3,
+   "urhox-libs/UI/Widgets/Label.lua": 2,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Panel.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 1,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2,
+   "urhox-libs/UI/Widgets/SimpleGrid.lua": 1,
+   "urhox-libs/UI/Widgets/Skeleton.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 1,
+   "urhox-libs/UI/Widgets/Svg.lua": 1,
+   "urhox-libs/UI/Widgets/Tabs.lua": 3,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/TimePicker.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "graphics": {
+   "scripts/Game/FarmUI.lua": 1,
+   "scripts/main.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 19,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/SafeAreaView.lua": 5
+  },
+  "NVG_ALIGN_TOP": {
+   "urhox-libs/UI/Components/ChatWindow.lua": 1,
+   "urhox-libs/UI/Components/ItemTooltip.lua": 1,
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Style.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Alert.lua": 2,
+   "urhox-libs/UI/Widgets/Label.lua": 5,
+   "urhox-libs/UI/Widgets/Popover.lua": 4,
+   "urhox-libs/UI/Widgets/RichText.lua": 3,
+   "urhox-libs/UI/Widgets/Stepper.lua": 1,
+   "urhox-libs/UI/Widgets/Timeline.lua": 4,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1
+  },
+  "cache": {
+   "scripts/Game/Audio.lua": 3,
+   "scripts/Game/Environment.lua": 3,
+   "scripts/Game/Monitoring.lua": 2,
+   "scripts/Game/SupplyWorld.lua": 2,
+   "scripts/Game/World.lua": 7,
+   "scripts/main.lua": 1,
+   "urhox-libs/Sprite/SpriteSheet.lua": 2,
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Core/UILoader.lua": 2
+  },
+  "nvgFillPaint": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 7,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 4,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/Pagination.lua": 1,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Slider.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 2,
+   "urhox-libs/UI/Widgets/Timeline.lua": 1
+  },
+  "time": {
+   "urhox-libs/UI/Core/Gesture.lua": 6,
+   "urhox-libs/UI/Core/GestureEvent.lua": 6,
+   "urhox-libs/UI/Core/Input.lua": 6,
+   "urhox-libs/UI/Core/PointerEvent.lua": 6
+  },
+  "nvgTextBounds": {
+   "urhox-libs/UI/Components/ItemTooltip.lua": 3,
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/Alert.lua": 3,
+   "urhox-libs/UI/Widgets/Badge.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 4,
+   "urhox-libs/UI/Widgets/Chip.lua": 1,
+   "urhox-libs/UI/Widgets/Divider.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/List.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 3,
+   "urhox-libs/UI/Widgets/TextField.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "nvgClosePath": {
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Alert.lua": 1,
+   "urhox-libs/UI/Widgets/Breadcrumb.lua": 1,
+   "urhox-libs/UI/Widgets/Calendar.lua": 2,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 2,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/Rating.lua": 2,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 2
+  },
+  "cjson": {
+   "scripts/Game/Save.lua": 2,
+   "scripts/Game/Store.lua": 2,
+   "scripts/main.lua": 8,
+   "urhox-libs/Sprite/SpriteSheet.lua": 1,
+   "urhox-libs/UI/Core/UILoader.lua": 3,
+   "urhox-libs/UI/Core/UISerializer.lua": 1
+  },
+  "NVG_ROUND": {
+   "urhox-libs/UI/Widgets/Accordion.lua": 2,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 2,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 4,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 6
+  },
+  "LOG_WARNING": {
+   "urhox-libs/Sprite/SpriteSheet.lua": 4,
+   "urhox-libs/UI/Core/Style.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/Sprite.lua": 7
+  },
+  "nvgTranslate": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 3,
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Drawer.lua": 2,
+   "urhox-libs/UI/Widgets/Modal.lua": 2,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2,
+   "urhox-libs/UI/Widgets/Sprite.lua": 1,
+   "urhox-libs/UI/Widgets/Svg.lua": 1
+  },
+  "YGEdgeTop": {
+   "urhox-libs/UI/Core/Widget.lua": 10,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "YGEdgeBottom": {
+   "urhox-libs/UI/Core/Widget.lua": 10,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "YGEdgeRight": {
+   "urhox-libs/UI/Core/Widget.lua": 9,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "YGEdgeLeft": {
+   "urhox-libs/UI/Core/Widget.lua": 9,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "nvgLinearGradient": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 4,
+   "urhox-libs/UI/Widgets/Drawer.lua": 4,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Slider.lua": 2
+  },
+  "GetPlatform": {
+   "scripts/Game/Monitoring.lua": 2,
+   "urhox-libs/Platform/PlatformUtils.lua": 1,
+   "urhox-libs/UI/Core/InputAdapter.lua": 2,
+   "urhox-libs/UI/Widgets/SafeAreaView.lua": 2,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 2
+  },
+  "nvgBezierTo": {
+   "urhox-libs/UI/Core/Widget.lua": 9,
+   "urhox-libs/UI/Widgets/Rating.lua": 2
+  },
+  "nvgLineCap": {
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 5
+  },
+  "Variant": {
+   "scripts/Game/Environment.lua": 1,
+   "scripts/Game/SupplyWorld.lua": 3,
+   "scripts/Game/World.lua": 6
+  },
+  "ui": {
+   "urhox-libs/UI/Core/UI.lua": 6,
+   "urhox-libs/UI/Widgets/TextField.lua": 4
+  },
+  "YGNodeCalculateLayout": {
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 1,
+   "urhox-libs/UI/Widgets/Modal.lua": 4,
+   "urhox-libs/UI/Widgets/Tabs.lua": 2
+  },
+  "YGDirectionLTR": {
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/Drawer.lua": 1,
+   "urhox-libs/UI/Widgets/Modal.lua": 4,
+   "urhox-libs/UI/Widgets/Tabs.lua": 2
+  },
+  "nvgTextMetrics": {
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/ColorPicker.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/Popover.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 3
+  },
+  "YGNodeLayoutGetPadding": {
+   "urhox-libs/UI/Widgets/Label.lua": 5,
+   "urhox-libs/UI/Widgets/Tree.lua": 4
+  },
+  "CollisionLayerStatic": {
+   "scripts/Game/Environment.lua": 1,
+   "scripts/Game/LivingWorld.lua": 2,
+   "scripts/Game/SupplyWorld.lua": 1,
+   "scripts/Game/World.lua": 4
+  },
+  "NVG_ALIGN_RIGHT": {
+   "urhox-libs/UI/Core/Style.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1,
+   "urhox-libs/UI/Widgets/Menu.lua": 1,
+   "urhox-libs/UI/Widgets/Table.lua": 2,
+   "urhox-libs/UI/Widgets/Timeline.lua": 3
+  },
+  "YGNodeStyleSetMarginAuto": {
+   "urhox-libs/UI/Core/Widget.lua": 8
+  },
+  "YGNodeStyleSetMarginPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 8
+  },
+  "YGNodeStyleSetMargin": {
+   "urhox-libs/UI/Core/Widget.lua": 8
+  },
+  "YGNodeStyleSetPadding": {
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Card.lua": 4
+  },
+  "nvgRoundedRectVarying": {
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Carousel.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 2,
+   "urhox-libs/UI/Widgets/ProgressBar.lua": 1,
+   "urhox-libs/UI/Widgets/Tabs.lua": 1
+  },
+  "nvgFillThinDedup": {
+   "urhox-libs/UI/Core/Widget.lua": 8
+  },
+  "sdk": {
+   "scripts/Game/LivingWorld.lua": 1,
+   "scripts/Game/MobileHUD.lua": 1,
+   "scripts/main.lua": 1,
+   "scripts/sdk/GameAlgo.lua": 1,
+   "urhox-libs/UI/Widgets/SafeAreaView.lua": 3
+  },
+  "nvgGlobalAlpha": {
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Carousel.lua": 3,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/Toast.lua": 1
+  },
+  "nvgTextBoxBounds": {
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 3,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1
+  },
+  "nvgTextBox": {
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 3,
+   "urhox-libs/UI/Widgets/Popover.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Tooltip.lua": 1
+  },
+  "Ray": {
+   "scripts/Game/LivingWorld.lua": 2,
+   "scripts/Game/SupplyWorld.lua": 1,
+   "scripts/Game/World.lua": 3
+  },
+  "Color": {
+   "scripts/Game/SupplyWorld.lua": 2,
+   "scripts/Game/World.lua": 1,
+   "scripts/main.lua": 3
+  },
+  "nvgScale": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/Modal.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 1,
+   "urhox-libs/UI/Widgets/Svg.lua": 1
+  },
+  "nvgBoxGradient": {
+   "urhox-libs/UI/Components/SkillTree.lua": 1,
+   "urhox-libs/UI/Core/Widget.lua": 4,
+   "urhox-libs/UI/Widgets/Pagination.lua": 1
+  },
+  "NVG_ALIGN_CENTER": {
+   "urhox-libs/UI/Components/SkillTree.lua": 2,
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 2,
+   "urhox-libs/UI/Widgets/RichText.lua": 1
+  },
+  "YGEdgeHorizontal": {
+   "urhox-libs/UI/Core/Widget.lua": 6
+  },
+  "nvgImagePattern": {
+   "urhox-libs/UI/Core/Widget.lua": 2,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1,
+   "urhox-libs/UI/Widgets/RichText.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 2
+  },
+  "nvgTransRGBAf": {
+   "urhox-libs/UI/Widgets/Alert.lua": 2,
+   "urhox-libs/UI/Widgets/DatePicker.lua": 1,
+   "urhox-libs/UI/Widgets/Menu.lua": 1,
+   "urhox-libs/UI/Widgets/Pagination.lua": 1,
+   "urhox-libs/UI/Widgets/Tree.lua": 1
+  },
+  "MOUSEB_RIGHT": {
+   "scripts/Game/Player.lua": 1,
+   "urhox-libs/UI/Core/PointerEvent.lua": 2,
+   "urhox-libs/UI/Widgets/TextField.lua": 2
+  },
+  "YGAlignStretch": {
+   "urhox-libs/UI/Core/Style.lua": 5
+  },
+  "i18n": {
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/Label.lua": 3
+  },
+  "LOG_ERROR": {
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Svg.lua": 3,
+   "urhox-libs/UI/init.lua": 1
+  },
+  "YGNodeStyleSetGap": {
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Card.lua": 1,
+   "urhox-libs/UI/Widgets/SimpleGrid.lua": 1
+  },
+  "YGEdgeVertical": {
+   "urhox-libs/UI/Core/Widget.lua": 5
+  },
+  "nvgLineJoin": {
+   "urhox-libs/UI/Widgets/Accordion.lua": 1,
+   "urhox-libs/UI/Widgets/Checkbox.lua": 1,
+   "urhox-libs/UI/Widgets/Dropdown.lua": 2,
+   "urhox-libs/UI/Widgets/Toast.lua": 1
+  },
+  "GetNativePlatform": {
+   "scripts/Game/Monitoring.lua": 2,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 2
+  },
+  "File": {
+   "scripts/Game/Save.lua": 2,
+   "scripts/Game/Store.lua": 2
+  },
+  "nvgTextLetterSpacing": {
+   "urhox-libs/UI/Core/UI.lua": 2,
+   "urhox-libs/UI/Widgets/Button.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1
+  },
+  "YGEdgeAll": {
+   "urhox-libs/UI/Core/Widget.lua": 4
+  },
+  "YGNodeStyleSetPaddingPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 4
+  },
+  "YGNodeStyleSetPositionPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 4
+  },
+  "YGNodeStyleSetPosition": {
+   "urhox-libs/UI/Core/Widget.lua": 4
+  },
+  "nvgPathWinding": {
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Carousel.lua": 1
+  },
+  "NVG_HOLE": {
+   "urhox-libs/UI/Core/Widget.lua": 3,
+   "urhox-libs/UI/Widgets/Carousel.lua": 1
+  },
+  "MOUSEB_LEFT": {
+   "scripts/Game/MobileHUD.lua": 1,
+   "urhox-libs/UI/Core/PointerEvent.lua": 2
+  },
+  "KEY_A": {
+   "scripts/Game/Player.lua": 1,
+   "scripts/main.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "fileSystem": {
+   "scripts/Game/Save.lua": 2,
+   "scripts/Game/Store.lua": 1
+  },
+  "Node": {
+   "scripts/sdk/GameAlgo.lua": 1,
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "YGAlignFlexStart": {
+   "urhox-libs/UI/Core/Style.lua": 3
+  },
+  "YGAlignCenter": {
+   "urhox-libs/UI/Core/Style.lua": 3
+  },
+  "YGAlignFlexEnd": {
+   "urhox-libs/UI/Core/Style.lua": 3
+  },
+  "YGAlignSpaceBetween": {
+   "urhox-libs/UI/Core/Style.lua": 3
+  },
+  "YGAlignSpaceAround": {
+   "urhox-libs/UI/Core/Style.lua": 3
+  },
+  "YGAlignSpaceEvenly": {
+   "urhox-libs/UI/Core/Style.lua": 3
+  },
+  "NVG_ALIGN_BOTTOM": {
+   "urhox-libs/UI/Core/Style.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 2
+  },
+  "nvgResetTransform": {
+   "urhox-libs/UI/Core/UI.lua": 3
+  },
+  "YGNodeStyleSetHeight": {
+   "urhox-libs/UI/Core/Widget.lua": 3
+  },
+  "YGNodeStyleSetWidth": {
+   "urhox-libs/UI/Core/Widget.lua": 3
+  },
+  "YGNodeStyleSetGapPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 3
+  },
+  "YGGutterAll": {
+   "urhox-libs/UI/Core/Widget.lua": 2,
+   "urhox-libs/UI/Widgets/Card.lua": 1
+  },
+  "YGGutterColumn": {
+   "urhox-libs/UI/Core/Widget.lua": 2,
+   "urhox-libs/UI/Widgets/SimpleGrid.lua": 1
+  },
+  "YGNodeLayoutGetHeight": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/Modal.lua": 2
+  },
+  "nvgEllipse": {
+   "urhox-libs/UI/Core/Widget.lua": 2,
+   "urhox-libs/UI/Widgets/Avatar.lua": 1
+  },
+  "YGNodeSetBaselineValue": {
+   "urhox-libs/UI/Widgets/Label.lua": 3
+  },
+  "Vector2": {
+   "scripts/Game/Environment.lua": 2
+  },
+  "CollisionMaskStatic": {
+   "scripts/Game/Environment.lua": 1,
+   "scripts/Game/World.lua": 1
+  },
+  "engine": {
+   "scripts/Game/Performance.lua": 2
+  },
+  "renderer": {
+   "scripts/Game/Player.lua": 1,
+   "scripts/main.lua": 1
+  },
+  "KEY_W": {
+   "scripts/Game/Player.lua": 1,
+   "scripts/main.lua": 1
+  },
+  "KEY_S": {
+   "scripts/Game/Player.lua": 1,
+   "scripts/main.lua": 1
+  },
+  "KEY_D": {
+   "scripts/Game/Player.lua": 1,
+   "scripts/main.lua": 1
+  },
+  "KEY_SPACE": {
+   "scripts/Game/Player.lua": 1,
+   "scripts/main.lua": 1
+  },
+  "KEY_LEFT": {
+   "scripts/Game/Player.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_RIGHT": {
+   "scripts/Game/Player.lua": 1,
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "FILE_READ": {
+   "scripts/Game/Save.lua": 1,
+   "scripts/Game/Store.lua": 1
+  },
+  "FILE_WRITE": {
+   "scripts/Game/Save.lua": 1,
+   "scripts/Game/Store.lua": 1
+  },
+  "Material": {
+   "scripts/Game/SupplyWorld.lua": 1,
+   "scripts/Game/World.lua": 1
+  },
+  "MM_ABSOLUTE": {
+   "scripts/Game/Views.lua": 1,
+   "scripts/main.lua": 1
+  },
+  "GetArguments": {
+   "scripts/main.lua": 2
+  },
+  "SubscribeToEvent": {
+   "scripts/main.lua": 2
+  },
+  "KEY_F": {
+   "scripts/main.lua": 2
+  },
+  "Time": {
+   "scripts/sdk/GameAlgo.lua": 2
+  },
+  "GetAppArgv": {
+   "scripts/sdk/GameAlgo.lua": 2
+  },
+  "nvgImageSize": {
+   "urhox-libs/UI/Core/ImageCache.lua": 2
+  },
+  "nvgDeleteImage": {
+   "urhox-libs/UI/Core/ImageCache.lua": 2
+  },
+  "MOUSEB_MIDDLE": {
+   "urhox-libs/UI/Core/PointerEvent.lua": 2
+  },
+  "YGFlexDirectionColumn": {
+   "urhox-libs/UI/Core/Style.lua": 2
+  },
+  "YGJustifyFlexStart": {
+   "urhox-libs/UI/Core/Style.lua": 2
+  },
+  "YGAlignBaseline": {
+   "urhox-libs/UI/Core/Style.lua": 2
+  },
+  "YGAlignAuto": {
+   "urhox-libs/UI/Core/Style.lua": 2
+  },
+  "YGPositionTypeRelative": {
+   "urhox-libs/UI/Core/Style.lua": 2
+  },
+  "YGWrapNoWrap": {
+   "urhox-libs/UI/Core/Style.lua": 2
+  },
+  "NVG_SOURCE_OVER": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "CS_NORMAL": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "CS_ACCEPTDROP": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "YGGetUndefined": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "YGConfigGetDefault": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "YGConfigSetPointScaleFactor": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "nvgFontSizeMethod": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "nvgBeginFrame": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "nvgEndFrame": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "GetTapMakerEnvString": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "nvgDeleteFont": {
+   "urhox-libs/UI/Core/UI.lua": 2
+  },
+  "nvgRotate": {
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Accordion.lua": 1
+  },
+  "nvgTextLineHeight": {
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/Label.lua": 1
+  },
+  "GetSafeAreaInsets": {
+   "urhox-libs/UI/Core/UI.lua": 1,
+   "urhox-libs/UI/Widgets/SafeAreaView.lua": 1
+  },
+  "nvgBoxGradientGaussian": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetDisplay": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGDisplayFlex": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGDisplayNone": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetHeightPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetWidthPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeInsertChild": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeRemoveChild": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetWidthAuto": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMaxWidth": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMinHeightMaxContent": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMinHeightFitContent": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMinHeightStretch": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMinHeightPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMinHeight": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetMaxHeight": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetFlexShrink": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 1
+  },
+  "YGGutterRow": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeStyleSetAspectRatio": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/Sprite.lua": 1
+  },
+  "YGOverflowVisible": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "YGNodeLayoutGetTop": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/ScrollView.lua": 1
+  },
+  "YGNodeLayoutGetWidth": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/SimpleGrid.lua": 1
+  },
+  "nvgRadialGradient": {
+   "urhox-libs/UI/Core/Widget.lua": 1,
+   "urhox-libs/UI/Widgets/Timeline.lua": 1
+  },
+  "nvgImagePatternTinted": {
+   "urhox-libs/UI/Core/Widget.lua": 2
+  },
+  "nvgFontBlur": {
+   "urhox-libs/UI/Widgets/Label.lua": 2
+  },
+  "nvgSvgCreate": {
+   "urhox-libs/UI/Widgets/Svg.lua": 2
+  },
+  "TRIANGLE_LIST": {
+   "scripts/Game/Environment.lua": 1
+  },
+  "Vector4": {
+   "scripts/Game/Environment.lua": 1
+  },
+  "CollisionLayerCharacter": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CollisionMaskCharacter": {
+   "scripts/Game/Player.lua": 1
+  },
+  "COLLISION_ALWAYS": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CollisionLayerKinematic": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CollisionMaskKinematic": {
+   "scripts/Game/Player.lua": 1
+  },
+  "Viewport": {
+   "scripts/Game/Player.lua": 1
+  },
+  "KEY_UP": {
+   "scripts/Game/Player.lua": 1
+  },
+  "KEY_DOWN": {
+   "scripts/Game/Player.lua": 1
+  },
+  "KEY_SHIFT": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CTRL_FORWARD": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CTRL_BACK": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CTRL_RIGHT": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CTRL_LEFT": {
+   "scripts/Game/Player.lua": 1
+  },
+  "CTRL_JUMP": {
+   "scripts/Game/Player.lua": 1
+  },
+  "deliveryToast": {
+   "scripts/Game/Views.lua": 1
+  },
+  "Scene": {
+   "scripts/main.lua": 1
+  },
+  "CascadeParameters": {
+   "scripts/main.lua": 1
+  },
+  "clientCloud": {
+   "scripts/main.lua": 1
+  },
+  "GetUserNickname": {
+   "scripts/main.lua": 1
+  },
+  "KEY_ESCAPE": {
+   "scripts/main.lua": 1
+  },
+  "KEY_TAB": {
+   "scripts/main.lua": 1
+  },
+  "KEY_E": {
+   "scripts/main.lua": 1
+  },
+  "KEY_1": {
+   "scripts/main.lua": 1
+  },
+  "KEY_2": {
+   "scripts/main.lua": 1
+  },
+  "KEY_3": {
+   "scripts/main.lua": 1
+  },
+  "KEY_4": {
+   "scripts/main.lua": 1
+  },
+  "unpack": {
+   "scripts/sdk/GameAlgo.lua": 1
+  },
+  "lobby": {
+   "scripts/sdk/GameAlgo.lua": 1
+  },
+  "nvgCreateImage": {
+   "urhox-libs/UI/Core/ImageCache.lua": 1
+  },
+  "YGFlexDirectionRow": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGFlexDirectionRowReverse": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGFlexDirectionColumnReverse": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGJustifyCenter": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGJustifyFlexEnd": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGJustifySpaceBetween": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGJustifySpaceAround": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGJustifySpaceEvenly": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGPositionTypeAbsolute": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGWrapWrap": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "YGWrapWrapReverse": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "NVG_ALIGN_BASELINE": {
+   "urhox-libs/UI/Core/Style.lua": 1
+  },
+  "NVG_LIGHTER": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_COPY": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_XOR": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_DESTINATION_OVER": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_SOURCE_IN": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_SOURCE_OUT": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_DESTINATION_IN": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_DESTINATION_OUT": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_IBEAM": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_RESIZE_ALL": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_REJECTDROP": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_CROSS": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_RESIZEHORIZONTAL": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_RESIZEVERTICAL": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "CS_BUSY": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "Cursor": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgCreate": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgSetRenderOrder": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_SIZE_CHAR": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_SIZE_PIXEL": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "KEY_F9": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgFindFont": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgCreateFont": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgDelete": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgGlobalCompositeOperation": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "nvgTextScaleMode": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "NVG_TEXT_SCALE_DPR_ONLY": {
+   "urhox-libs/UI/Core/UI.lua": 1
+  },
+  "YGNodeNew": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeFree": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "UI_INSPECTOR_ENABLED": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetHeightAuto": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMinWidthMaxContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMinWidthFitContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMinWidthStretch": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMinWidthPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMinWidth": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxWidthMaxContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxWidthFitContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxWidthStretch": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxWidthPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxHeightMaxContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxHeightFitContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxHeightStretch": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetMaxHeightPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexDirection": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetJustifyContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetAlignItems": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetAlignSelf": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetAlignContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexWrap": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexGrow": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexBasisAuto": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexBasisMaxContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexBasisFitContent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexBasisStretch": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexBasisPercent": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlexBasis": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetFlex": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetPositionType": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGOverflowHidden": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGOverflowScroll": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeStyleSetOverflow": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "YGNodeLayoutGetLeft": {
+   "urhox-libs/UI/Core/Widget.lua": 1
+  },
+  "NVG_BUTT": {
+   "urhox-libs/UI/Widgets/Card.lua": 1
+  },
+  "EditMenu": {
+   "urhox-libs/UI/Widgets/EditMenu.lua": 1
+  },
+  "nvgArcTo": {
+   "urhox-libs/UI/Widgets/Rating.lua": 1
+  },
+  "nvgStrokePaint": {
+   "urhox-libs/UI/Widgets/Slider.lua": 1
+  },
+  "nvgSpineCreate": {
+   "urhox-libs/UI/Widgets/Spine.lua": 1
+  },
+  "nvgSpineRender": {
+   "urhox-libs/UI/Widgets/Spine.lua": 1
+  },
+  "nvgSvgRender": {
+   "urhox-libs/UI/Widgets/Svg.lua": 1
+  },
+  "QUAL_CTRL": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_C": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_X": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_V": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_BACKSPACE": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_DELETE": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_HOME": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_END": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_RETURN": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  },
+  "KEY_KP_ENTER": {
+   "urhox-libs/UI/Widgets/TextField.lua": 1
+  }
+ },
+ "luaDefined": [
+  "CarrotGame",
+  "HandleCarrotFocus",
+  "HandleUpdate",
+  "Start",
+  "Stop",
+  "YGUndefined"
+ ]
+}

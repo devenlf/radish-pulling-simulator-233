@@ -1,0 +1,4 @@
+luavm.js  built 2026-12-04T14:51:41Z
+lua       5.4.5 (sha256 59df426a3d50ea535a460a452315c4c0d4e1121ba72ff0bdde58c2ef31d6f444), unpatched
+emcc      emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 5.0.7 (263db4cffa6f9fc2ec514a70abac81362ea41849)
+cflags    -O3 -std=gnu99 -DLUA_COMPAT_5_3 -DLUA_USE_POSIX -DLUA_USE_JUMPTABLE=0 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -mno-simd128
