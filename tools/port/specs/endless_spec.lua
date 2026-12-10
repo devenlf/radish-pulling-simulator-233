@@ -1,0 +1,211 @@
+-- 无尽模式「萝卜王来了」纯逻辑（runtime/shared/scripts/Game/Endless*.lua，233 版与 TapTap 版共用）。
+-- 由 tools/port/patched_specs.py 在 .cache/patched-src 下运行；也可在 Maker 工程根目录直接 lua5.4 运行。
+-- 覆盖：关卡数值曲线、王关 / 王子、整备面板价格与免费券、补给链、Boss 宝箱、拽回限制、
+-- 萝卜王的计时 / 吃萝卜回血 / 僵直加伤 / 铁甲 / 钻地无敌 / 钻地逃跑仍可打 / 拽回、
+-- 无尽田拔出即入账、萝卜王吃掉不计进度、关卡存档往返、整局存档往返与篡改拒绝、备份恢复。
+package.path='scripts/?.lua;'..package.path
+local C=require('Game/EndlessConfig')
+local Run=require('Game/EndlessRun')
+local K=require('Game/EndlessKing')
+local E=require('Game/EndlessDomain')
+local Save=require('Game/EndlessSave')
+local count=0
+local function test(name,fn) fn();count=count+1;print('PASS '..name) end
+local function near(a,b,eps) return math.abs(a-b)<=(eps or 1e-6) end
+
+-- 极简 JSON 替身（只给存档测试用）：序列化成 Lua 表构造式
+local function ser(v)
+    local t=type(v)
+    if t=='table' then
+        local parts={}
+        for k,x in pairs(v) do parts[#parts+1]='['..ser(k)..']='..ser(x) end
+        return '{'..table.concat(parts,',')..'}'
+    elseif t=='string' then return string.format('%q',v)
+    elseif t=='number' then return string.format('%.17g',v)
+    else return tostring(v) end
+end
+local json={encode=function(v) return ser(v) end,decode=function(raw)
+    local f=load('return '..raw,'json','t',{});if not f then error('bad json') end;return f()
+end}
+local function memIO()
+    local disk={}
+    return {read=function(p) return disk[p] end,write=function(p,raw) disk[p]=raw;return true end,disk=disk}
+end
+
+test('level curve: more carrots each level, capped at 12000; king every 5; prince from L3',function()
+    assert(C.carrots(1)==1500 and C.carrots(5)==2360 and C.carrots(10)==4160 and C.carrots(20)==12000 and C.carrots(40)==12000)
+    for l=1,19 do assert(C.carrots(l+1)>C.carrots(l),'grows '..l) end
+    assert(C.target(1)==1050 and near(C.soil(10),4.62))
+    assert(C.isKing(5) and C.isKing(10) and not C.isKing(4))
+    local s5=C.level(5,123);assert(s5.king and s5.king.name=='萝卜王' and s5.king.hp==600 and s5.king.time==40 and not s5.prince)
+    local s10=C.level(10,123);assert(s10.king.name=='铁甲萝卜王' and s10.king.traits[1]=='shell')
+    assert(C.level(15,1).king.traits[1]=='burrow')
+    local k6=C.king(30);assert(k6.name=='混合萝卜王' and k6.hp==26000)
+    assert(not C.level(1,9).prince and not C.level(2,9).prince,'no prince before L3')
+    local princes=0
+    for seed=1,400 do if C.level(3,seed).prince then princes=princes+1 end end
+    assert(princes>80 and princes<160,'~30% princes at L3: '..princes)
+    assert(C.level(7,42).seed==C.level(7,42).seed and C.level(7,42).seed~=C.level(7,43).seed,'deterministic per seed')
+    assert(C.prince(3).hp==200 and C.prince(12).hp==1200)
+end)
+
+test('panel prices: each item ×1.5 per level, weapons 150/225/340/505/760; tickets first',function()
+    local r=Run.new(7)
+    local e=r:entry('fork_power');assert(e.price==30 and e.lv==0 and e.max==4)
+    local ok,coins=r:buy('fork_power',100);assert(ok and coins==70 and r.levels.fork_power==2)
+    assert(r:entry('fork_power').price==45)
+    assert(r:entry('launcher_power').locked,'launcher rows locked until supply')
+    local bad,left,why=r:buy('launcher_power',999);assert(not bad and left==999 and why:find('榴弹器'))
+    assert(r:entry('tiller').locked and not r:entry('tiller').owned)
+    r:grantWeapon('tiller')
+    local prices={}
+    for _=1,5 do local x=r:entry('tiller');prices[#prices+1]=x.price;assert(r:buy('tiller',1e6)) end
+    assert(table.concat(prices,',')=='150,225,340,505,760','got '..table.concat(prices,','))
+    assert(r:entry('tiller').full and r.weapons.tiller==6)
+    r.tickets=1;local ok2,c2,info=r:buy('power',0);assert(ok2 and c2==0 and info.ticket and r.tickets==0 and r:attr('power')==1)
+    local no=r:buy('power',10);assert(not no,'not enough coins')
+end)
+
+test('supply chain: launcher for 240 coins or video, then tiller by video only; boss chest gives missing weapon',function()
+    local r=Run.new(3)
+    assert(r:nextSupply().tool=='launcher')
+    local ok,coins=r:buySupply(239);assert(not ok and coins==239)
+    ok,coins=r:buySupply(300);assert(ok and coins==60 and r.owned.launcher and r:nextSupply().weapon=='tiller')
+    local no,_,why=r:buySupply(1e6);assert(not no and why:find('视频'))
+    local reward=r:bossReward();assert(reward.kind=='weapon' and reward.id=='tiller' and r.weapons.tiller==1)
+    assert(r:nextSupply()==nil,'tiller from chest also completes the supply step')
+    reward=r:bossReward();assert(reward.id=='cyclone' and r.weapons.cyclone==1)
+    reward=r:bossReward();assert(reward.kind=='upgrade' and r.weapons.tiller+r.weapons.cyclone==3)
+    assert(r:bossDouble('cyclone'))
+    local d={s={levels={},owned={hands=true,fork=true},tool='launcher'}}
+    r:applyTo(d);assert(d.s.owned.launcher and d.s.owned.tiller and d.s.owned.cyclone and d.s.tool=='launcher')
+end)
+
+test('free ticket once per level by video; revive once per king, five per run',function()
+    local r=Run.new(1)
+    assert(r:claimTicket() and not r:claimTicket() and r.tickets==1)
+    r:advance();assert(r:claimTicket() and r.tickets==2)
+    for i=1,5 do r.level=i*5;assert(r:canRevive());assert(r:revive());assert(not r:canRevive(),'once per king') end
+    r.level=30;assert(not r:canRevive() and r:revivesLeft()==0)
+end)
+
+local function env(food)
+    food=food or {}
+    return {player={x=0,z=0},random=function() return .5 end,
+        findFood=function(x,z,r)
+            for _,f in ipairs(food) do if not f.eaten and (f.x-x)^2+(f.z-z)^2<=r*r then return f end end
+        end,
+        eat=function(f) if f.eaten then return false end;f.eaten=true;return true end,
+        nearestFood=function(x,z,r)
+            local best,bd
+            for _,f in ipairs(food) do
+                local d2=(f.x-x)^2+(f.z-z)^2
+                if not f.eaten and d2<=r*r and (not bd or d2<bd) then best,bd=f,d2 end
+            end
+            if best then return best.x,best.z end
+        end}
+end
+local function run(k,e,seconds,step)
+    step=step or .05
+    for _=1,math.floor(seconds/step+.5) do k:update(step,e) end
+end
+
+test('king: emerges, counts down, digs for 2s (still hittable at half damage), then escapes',function()
+    local k=K.new(C.king(5),{x=0,z=10,bounds={x0=-8,x1=8,z0=5,z1=20}})
+    assert(k.state=='emerge' and k:damage(50)==0,'no damage while just emerging')
+    run(k,env(),1.5);assert(k.state=='roam' and near(k.timeLeft,40))
+    run(k,env(),30.2);assert(k.timeLeft<10);local ev=k:pop();local warned=false
+    for _,e in ipairs(ev) do if e.kind=='warn' then warned=true end end;assert(warned,'10s warning')
+    run(k,env(),9.9);assert(k.state=='dig')
+    assert(near(k:damage(100),50),'half damage while digging')
+    run(k,env(),2);assert(k.state=='escaped' and not k:alive())
+    assert(k:revive(20,2,12) and k.state=='emerge' and k.timeLeft==20 and k.hp==550,'revive keeps remaining hp')
+end)
+
+test('king: eats a nearby carrot every 2s for +1% hp, staggers and takes ×1.5 damage meanwhile',function()
+    local food={{x=0,z=10.5},{x=.5,z=10},{x=0,z=18}}
+    local k=K.new(C.king(5),{x=0,z=10});local e=env(food);run(k,e,1.5)
+    k.hp=300
+    run(k,e,2.05);assert(k.state=='eat' and food[1].eaten and near(k.hp,306),'ate one, healed 1%')
+    assert(near(k:damage(10),15),'stagger bonus')
+    run(k,e,.7);assert(k.state=='roam')
+    run(k,e,2);assert(food[2].eaten and not food[3].eaten,'waits beside food, eats within 2 m only')
+    assert(math.abs(k.z-10)<1.5,'did not wander off while waiting')
+end)
+
+test('king: shell absorbs weak hits at 20%, strong hits break it, then hp drops; flees after a burst',function()
+    local k=K.new(C.king(10),{x=0,z=10});run(k,env(),1.5)
+    assert(k.shellMax==900 and k.shell==900)
+    k:damage(5);assert(near(k.shell,899) and k.hp==3000,'weak hit 20% to shell')
+    for _=1,9 do k:damage(100) end;assert(near(k.shell,0) and k.hp<3000,'shell broken by strong hits')
+    local before=k.hp;k:damage(200);assert(near(before-k.hp,200) and k.fleeT>0,'flees after taking 4% quickly')
+    local ev=k:pop();local shell=false;for _,e in ipairs(ev) do if e.kind=='shell' then shell=true end end;assert(shell)
+end)
+
+test('king: burrower is invulnerable underground, resurfaces within the field and feasts',function()
+    local food={};for i=1,12 do food[i]={x=-6+i*.1,z=6} end
+    local k=K.new(C.king(15),{x=0,z=10,bounds={x0=-6,x1=6,z0=5,z1=15}});run(k,env(food),1.5)
+    run(k,env(food),10.2);assert(k.state=='burrow' and k:damage(999)==0,'invulnerable while burrowing')
+    assert(k.toX>=-6 and k.toX<=6 and k.toZ>=5 and k.toZ<=15)
+    run(k,env(food),1.5);assert(k.state=='roam' and math.abs(k.x-k.toX)<1 and math.abs(k.z-k.toZ)<1)
+end)
+
+test('king: damage multiplier, explosive ×3, death event, ray hit on the body only',function()
+    local k=K.new(C.king(5),{x=0,z=10,damageMul=1.5});run(k,env(),1.5)
+    assert(near(k:damage(10),15) and near(k:damage(10,nil,'explosive'),45))
+    assert(k:rayHit(0,1.6,5,0,0,1,6,0),'looking straight at it from 5 m')
+    assert(not k:rayHit(0,1.6,5,1,0,0,6,0),'looking sideways misses')
+    assert(not k:rayHit(0,1.6,0,0,0,1,6,0),'too far')
+    k:damage(10000);assert(k.state=='dead' and k:damage(5)==0)
+end)
+
+test('endless field: pulled carrots are credited at the endless price, eaten ones never count',function()
+    local r=Run.new(11);r.coins=5
+    local spec=C.level(1,r.seed)
+    local d=E.create(spec,r,{sensitivity=3,hints='off'})
+    assert(d.s.zone==2 and d.zoneDefs[2].carrot_count==1500 and d.s.settings.sensitivity==3 and d.s.coins==5)
+    assert(d.s.tool=='fork' and d.s.owned.fork and d.s.endless.level==1)
+    local x,z=d:position(2,1);assert(math.abs(x)<10 and z>=4.5,'0.38 m grid starting at z=5')
+    local id=1;while d:resistance(2,id)>3 do id=id+1 end
+    assert(d:pull(2,id,3) and d:state(2,id)==1)
+    assert(d:flush()==1 and d:state(2,id)==3 and d.s.zones[2].sold==1)
+    assert(near(d.s.coins,5+.2),'0.2 coins per carrot at L1')
+    assert(d:consume(2,id+1,'eaten') and d.s.zones[2].sold==1 and d.s.endless.eaten==1)
+    assert(not d:pull(2,id+1,99),'eaten carrot is gone')
+    -- 抗力：关卡越高越硬
+    local hard=E.create(C.level(20,r.seed),r);assert(hard:resistance(2,1)>=d:resistance(2,1))
+    -- 长萝卜比例随关卡变化（第 20 关 45%）
+    local long=0;for i=1,2000 do if select(2,hard:carrotTrait(2,i))==3 then long=long+1 end end
+    assert(long>800 and long<1000,'long carrots ~45%: '..long)
+end)
+
+test('endless field: stage snapshot restores pulled carrots, damage, coins and progress',function()
+    local r=Run.new(5);local spec=C.level(3,r.seed)
+    local d=E.create(spec,r)
+    for id=1,40 do d:pull(2,id,99) end;d:flush()
+    d:pull(2,50,1)
+    local stage=d:stage()
+    local d2=E.create(spec,r);assert(d2:restore(stage))
+    assert(d2.s.zones[2].sold==40 and d2:state(2,10)==3 and d2:state(2,45)==0 and near(d2.s.coins,d.s.coins))
+    assert((d2.s.zones[2].damage['50'] or 0)==1)
+    assert(not E.create(C.level(4,r.seed),r):restore(stage),'other level refuses')
+end)
+
+test('save: run round-trip, best kept after clear, tampering rejected, backup recovers',function()
+    local io=memIO();local s=Save.new(io,json)
+    local rec,status=s:load();assert(status=='new' and rec.run==nil and rec.best.level==0)
+    local r=Run.new(99);r.level=7;r.coins=321.5;r.levels.fork_power=3;r.attrs.weak=2;r.weapons.tiller=2;r.owned.launcher=true
+    r.stage={level=7,coins=1}
+    assert(s:save(r))
+    local s2=Save.new(io,json);local rec2=s2:load()
+    assert(rec2.run.level==7 and rec2.run.coins==321.5 and rec2.run.levels.fork_power==3 and rec2.run:attr('weak')==2)
+    assert(rec2.run.weapons.tiller==2 and rec2.run.owned.launcher and rec2.run.stage.level==7)
+    assert(s2:recordBest(6,1) and not s2:recordBest(3,0));assert(s2:clear())
+    local s3=Save.new(io,json);local rec3=s3:load();assert(rec3.run==nil and rec3.best.level==6 and rec3.best.kings==1)
+    -- 篡改：神器等级超上限 → 主档拒收，读备份（上一代：结算前那份）
+    r.weapons.tiller=99;io.disk[Save.primary]=json.encode({version=1,best={level=1,kings=0},run=r:snapshot()})
+    local s4=Save.new(io,json);local rec4,status4=s4:load();assert(status4=='recovered' and rec4.run and rec4.run.level==7)
+    assert(Run.fromSnapshot({version=1,seed=1,level=0})==nil,'level 0 rejected')
+end)
+
+print(count..' endless scenarios passed')
