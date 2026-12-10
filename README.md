@@ -68,6 +68,17 @@ node tools/browser/preview-check.mjs # 预览开着时：4 个参考机型 × �
 - `Fonts/MiSans-Bold.ttf` 原版资源缺失，用 MiSans-Regular + 浏览器合成粗体代替（字宽按 Regular）。
 - 其余见 `docs/port/PLAN.md`「已知差异」。
 
+## 无尽模式「萝卜王来了」（三端共用，2026-12-10）
+
+- 设计稿：`../资料/无尽模式-萝卜王-设计方案.md`。代码全部在 `runtime/shared/scripts/Game/Endless*.lua`
+  （Config 数值 / Run 一局 / King 萝卜王 / Domain 无尽田 / Save 存档 / Flow 流程 / World 场景与命中 / Weapons 神器 /
+  HUD / Views 页面），挂点一行一处写在 `runtime/shared/patches.mjs` 第 4 节，所有挂点先判断 `d.s.endless`。
+- 改完：`node tools/pack-lua.mjs`（233 锚点校验）→ `node tools/taptap-export.mjs ../TapTap/maker工程`（TapTap 版，可重复执行）
+  → `python3 -I tools/port/patched_specs.py`（含 `tools/port/specs/endless_spec.lua`、`endless_flow_spec.lua`）。
+  新脚本在 Maker 工程的 `.meta` 用 `.cache/maker-mcp/meta.mjs` 调官方 `generate_resource_meta` 生成。
+- 存档：独立文件 `carrots-endless-save.json` / `-backup.json`，不碰经典 / 爆爽 / 教程存档。233 战绩不计无尽农场
+  （`runtime/shim/records/records.lua` 的 `observe`）。激励视频沿用原版 `RewardAds` 与已登记的 `classic_coins` 广告位。
+
 ## 233 兼容要求（每次改动都要守住）
 
 - 兼容基线 Android Chrome/WebView 80、iOS Safari/WKWebView 15：JS 转译到该目标；wasm 不用 SIMD、异常、BigInt；

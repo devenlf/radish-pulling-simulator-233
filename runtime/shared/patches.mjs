@@ -166,7 +166,9 @@ function L.defaultCenter(id,w,h)
     edits: [
       ["    elseif self.page=='start_supply' then content=require('Game/StartSupply').page(self)\n",
         "    elseif self.page=='start_supply' then content=require('Game/StartSupply').page(self)\n    elseif self.page:sub(1,8)=='endless_' then content=require('Game/EndlessViews').page(self)\n"],
-      ["require('Game/StartSupply').update(self);", "require('Game/StartSupply').update(self);require('Game/EndlessViews').update(self);"],
+      // 单独一行插在非 HUD 页提前返回之前（不改上面开局补给已改过的那一行，保证 taptap-export 可重复执行）
+      ["    self.toastLabel:SetText(self.toastTime>0 and (self.toastText or '') or (self.page=='hud' and self.g.world.message or ''))\n",
+        "    self.toastLabel:SetText(self.toastTime>0 and (self.toastText or '') or (self.page=='hud' and self.g.world.message or ''))\n    if self.page~='hud' and self.g.d.s.endless then require('Game/EndlessViews').update(self) end\n"],
       ["    require('Game/BlastFX').hud(self)\n",
         "    require('Game/BlastFX').hud(self)\n    if self.g.d.s.endless then require('Game/EndlessHUD').frame(self,a,dt) end\n"],
       ['    TutorialView.update(self,a,guiding and TutorialRuntime.copy(g,root,target) or nil)\nend\n',
