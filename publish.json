@@ -11,7 +11,7 @@
   ],
   "cover2": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/2986e75d7c424c07b3b9f249a71d643bglt.jpg",
   "description": "本想只拔一根，回过神来，已经清了一片田。\n\n走进第一人称萝卜田，把埋在土里的萝卜一点点拔出来，再把收获卖成金币，升级工具和背包。手里的工具越强，眼前的田地就清得越快。\n\n【这根萝卜，到底有多长？】\n萝卜有长有短，拔取难度也不同。看着它一段段露出泥土，直到整根出土，再把收获装进背包。\n\n【从一根根拔，到一片片收】\n解锁按住拔取，用草叉翻起成片萝卜，用吸收器扫过田地，再试试榴弹器的范围收割。田里还会冒出会逃跑的活萝卜和爆炸萝卜，换把工具就有不同的手感。\n\n【收得越多，下次收得更快】\n收集、出售、升级、再出发。提升拔出力、作用范围和背包容量，逐步打开新的田地，让每次回程都有收获。\n\n【无尽模式 · 萝卜王来了】\n关卡无限延续，田里的萝卜一关比一关多。每 5 关萝卜王从地里钻出来，它会边跑边吃萝卜回血，限时把它整根拔出来才能过关；铁甲、钻地、分身、狂暴王一个比一个难缠。用旋耕收割机、电磁萝卜炮、兔子大炮、激光犁等 6 把神器，看你能闯到第几关。\n\n【按自己的节奏开荒】\n经典模式慢慢积累，爆爽模式更快成长。手机横屏操作，左手摇杆移动，右手滑动瞄准、按键收割，享受把一片田收干净的过程。进度和最佳成绩保存在本机。",
-  "updateDescription": "新增「无尽模式 · 萝卜王来了」：关卡无限延续，萝卜一关比一关多；每 5 关萝卜王登场，限时把它整根拔出来，铁甲、钻地、分身、狂暴和混合萝卜王轮番出场。新增 6 把神器：旋耕收割机、飓风吸收器、电磁萝卜炮、兔子大炮、雷霆钉耙、激光犁；还有板结硬土、石头田、金萝卜田等关卡词缀，在整备面板升级工具、神器和属性。全游戏界面焕新：页面和按钮重新设计，提示不再挡住内容。",
+  "updateDescription": "手机横屏主页更紧凑：按钮收小，小屏手机也能完整显示全部按钮，「新游戏」移到存档信息那一行。出售更省事：带着萝卜走到出售站旁边就会自动出售，不用再点按钮；入口出售站也放大了，更好找。新手教程同步改为「走过去自动出售」。",
   "brief": "从一根根拔到成片收，无尽模式还有萝卜王等你挑战",
   "ageAppropriateInfo": null,
   "revenueTypes": [
@@ -23,13 +23,13 @@
       "type": 1
     }
   ],
-  "bundleUrl": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/a45a9491542e4a2eac18b03846c3c867tkk.zip",
+  "bundleUrl": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/bd3076a52b924b91b0e1001d93c2596bejp.zip",
   "isLandscape": true,
   "bundleEntry": "index.html",
   "buildEntry": "index.html",
-  "bundleSize": 4349910,
-  "buildSize": 4349910,
-  "bundleMd5": "63aac9009913d544ddd8af94ed6e04f0",
+  "bundleSize": 4402893,
+  "buildSize": 4402893,
+  "bundleMd5": "ba9092939d6a14893f358027412935e0",
   "video": {
     "video": "https://develop-center.233leyuan.com/online/developer/game/video/fb010af4525843588f7a5cc280fc4012hdn.mp4",
     "cover": "https://sakura-build-v2.233leyuan.com/developer/ai/resource/2986e75d7c424c07b3b9f249a71d643bglt.jpg",

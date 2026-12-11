@@ -20,6 +20,12 @@
 //           harvestArea / blast 结算萝卜王伤害；Views：页面分发、HUD 刷新、暂停页、神器的拔取键文字；
 //    MobileHUD：右上快捷键、工具栏、萝卜王血条；ProgressView：主页「无尽模式」一行。
 //    所有挂点都先判断 d.s.endless（只有无尽农场有），经典 / 爆爽 / 教程的行为不变。
+// 7. 移动端主页 + 出售站（2026-12-11，用户：移动端主页按钮太大、页面显示不全；出售萝卜走进出售站直接卖，出售处大一点）。
+//    主页：矮屏（可用高度 < 420，或整页放不下）时把最底一行的「新游戏」并进存档行，按钮 / 行高 / 间距按可用高度收小
+//          （矮屏最多 0.9 倍、最小 0.7 倍），文字字号不变；高屏不变。
+//    出售：人在已启用出售站附近（入口 5 米、田间 5.5 米，比原来点按钮的 4.5 米大；每块田的出生点 (0,3) 离入口出售点 5.2 米，
+//          仍在范围外，刚拾取的萝卜不会一出生就被卖掉）、背包有萝卜或搬着箱子就自动出售，
+//          两次之间至少隔 1 秒；互动按钮照常能卖（同一个 game:sellAt）。入口出售站模型放大 1.35 倍。教程文案改成「走过去自动出售」。
 export default [
   {
     file: 'Game/ControlLayout.lua',
@@ -228,6 +234,106 @@ function L.defaultCenter(id,w,h)
     file: 'Game/RewardUI.lua',
     edits: [
       ['end\nreturn E\n', "end\nrequire('Game/Theme').reward(E) -- 界面主题：激励视频按钮只留一个红点\nreturn E\n"],
+    ],
+  },
+  // ---------------------------------------------------------------- 7. 移动端主页 + 走进出售站自动出售（2026-12-11）
+  {
+    file: 'Game/ProgressView.lua',
+    edits: [
+      ["    local mode=s.mode;local area=require('Game/MobileHUD').viewport(true)\n",
+        "    local mode=s.mode;local area=require('Game/MobileHUD').viewport(true)\n" +
+        "    -- 矮屏（手机横屏）放不下整页（2026-12-11，用户：移动端主页按钮太大、显示不全）：最底一行「新游戏」并进存档行，\n" +
+        "    -- 按钮、行高、间距按可用高度收小（矮屏最多 0.9 倍，最小 0.7 倍），文字字号不变（无尽那一行从 v.menuFit 读同一比例）。\n" +
+        "    -- 298 / 342 = 并行后 / 原版各行设计高度之和（含行距），\n" +
+        "    -- 48 = 不随比例变的部分（玩法说明一行字、233 的称号标签 28 + 行距、余量）。\n" +
+        "    local unit=u;local spare=area.h-16-48\n" +
+        "    local merge=area.h<420 or spare<342;local fit=merge and math.max(.7,math.min(area.h<420 and .9 or 1,spare/298)) or 1\n" +
+        "    u=u*fit;v.menuFit=fit\n"],
+      ["    local panel=UI.Panel{width=math.min(740,area.w-32)*u,maxHeight=(area.h-16)*u,gap=6*u,padding=8*u,\n",
+        "    if merge then -- 「新游戏」挪到存档行末尾，最底一行隐藏（「两种玩法独立存档」那句说明不显示）\n" +
+        "        local list=bottom:GetChildren();local newGame=list[#list]\n" +
+        "        bottom:RemoveChild(newGame);newGame:SetStyle({height=32*u,paddingHorizontal=12*u});saved:AddChild(newGame);bottom:SetVisible(false)\n" +
+        "    end\n" +
+        "    local panel=UI.Panel{width=math.min(740,area.w-32)*unit,maxHeight=(area.h-16)*unit,gap=6*u,padding=8*u,\n"],
+    ],
+  },
+  {
+    file: 'main.lua',
+    edits: [
+      // 互动按钮的出售段抽成 game:sellAt，自动出售也走它（金币、飞萝卜动画、收据、存档、试用奖励都和点按钮一样）
+      ['        local soldItems=d.s.inventory\n' +
+        '        local n,coins=d:sell(false)\n' +
+        '        if d:carriedBox() then\n' +
+        '            local boxCount,boxCoins=d:sellCarriedBox();n=n+boxCount;coins=coins+boxCoins;self.world:setTool()\n' +
+        '        end\n' +
+        "        if n==0 then v:toast('背包是空的，先去采集萝卜');return end\n" +
+        '        self.world:animateSale(soldItems,t);self.ads:grantTrial();self:save()\n' +
+        '        self.ads:clearSale()\n' +
+        '        v.saleReceipt={count=n,coins=coins,remaining=1.5}\n',
+        "        if not self:sellAt(t) then v:toast('背包是空的，先去采集萝卜') end\n"],
+      ['function game:interact(allowLiving)\n',
+        '-- 出售（2026-12-11）：互动按钮和「走进出售区自动出售」共用；背包 + 搬着的箱子一起卖，没东西可卖返回 false\n' +
+        'function game:sellAt(t)\n' +
+        '    local d=self.d;local v=self.views\n' +
+        '    local soldItems=d.s.inventory\n' +
+        '    local n,coins=d:sell(false)\n' +
+        '    if d:carriedBox() then\n' +
+        '        local boxCount,boxCoins=d:sellCarriedBox();n=n+boxCount;coins=coins+boxCoins;self.world:setTool()\n' +
+        '    end\n' +
+        '    if n==0 then return false end\n' +
+        '    self.world:animateSale(soldItems,t);self.ads:grantTrial();self:save()\n' +
+        '    self.ads:clearSale()\n' +
+        '    v.saleReceipt={count=n,coins=coins,remaining=1.5}\n' +
+        '    return true\n' +
+        'end\n' +
+        '-- 走进出售区自动出售（2026-12-11，用户：走进出售站直接卖，出售处大一点）：人在已启用出售站的自动出售范围内\n' +
+        '-- （入口 5 米、田间 5.5 米，比点按钮的 4.5 米大；出生点 (0,3) 离入口出售点 5.2 米，保持在范围外），背包有萝卜或搬着箱子\n' +
+        '-- 就卖；两次至少隔 1 秒（站在里面边拾边卖时\n' +
+        '-- 不连发动画和存档）。只在 HUD 里、没暂停时卖；无尽模式没有出售站，不受影响。\n' +
+        'game.autoSellRadius={sell=5,station=5.5}\n' +
+        'function game:autoSell(dt)\n' +
+        '    self.autoSellWait=math.max(0,(self.autoSellWait or 0)-dt)\n' +
+        '    local d=self.d;local s=d.s\n' +
+        "    if self.autoSellWait>0 or self.paused or self.views.page~='hud' or (#s.inventory==0 and not d:carriedBox()) then return end\n" +
+        '    local p=self.player.node.position\n' +
+        '    for _,t in ipairs(self.world.interactions or {}) do\n' +
+        "        local active=t.kind=='sell' or (t.kind=='station' and s.zones[s.zone].stations[tostring(t.slot)])\n" +
+        '        if active and (t.x-p.x)^2+(t.z-p.z)^2<=self.autoSellRadius[t.kind]^2 then\n' +
+        '            if self:sellAt(t) then self.autoSellWait=1 end\n' +
+        '            return\n' +
+        '        end\n' +
+        '    end\n' +
+        'end\n' +
+        'function game:interact(allowLiving)\n'],
+      ["        if not game.paused and game.d.s.endless then require('Game/EndlessFlow').update(game,dt) end\n",
+        "        if not game.paused and game.d.s.endless then require('Game/EndlessFlow').update(game,dt) end\n" +
+        '        if not game.paused then game:autoSell(dt) end\n'],
+    ],
+  },
+  {
+    file: 'Game/World.lua',
+    edits: [
+      ["    self.station=self:asset('M10_station',nil,Vector3(-5,0,0))\n",
+        "    self.station=self:asset('M10_station',nil,Vector3(-5,0,0),1.35) -- 出售站放大 1.35 倍（2026-12-11，用户：出售处大一点）\n"],
+    ],
+  },
+  {
+    file: 'Game/Views.lua',
+    edits: [
+      ["'背包是空的，采集后回来出售'", "'背包是空的 · 带着萝卜走过来自动出售'"],
+    ],
+  },
+  {
+    file: 'Game/Tutorial.lua',
+    edits: [
+      ["'走近出售站，不必瞄准它。出现绿色出售按钮后点击，背包里的萝卜就会换成金币。'",
+        "'带着萝卜走到出售站旁边就会自动出售，不用瞄准也不用点按钮，背包里的萝卜直接换成金币。'"],
+      ["if o.atSale then tip='已到达 · 点击绿色出售按钮';focus='interact' end",
+        "if o.atSale then tip='已到达 · 自动出售中';focus='' end"],
+      ["tip=o.atSale and '点击绿色出售按钮' or (o.saleDirection or '走近田地入口左侧的出售站')\n                focus=o.atSale and 'interact' or 'joystick'\n",
+        "tip=o.atSale and '已到达 · 自动出售中' or (o.saleDirection or '走到田地入口左侧的出售站，自动出售')\n                focus=o.atSale and '' or 'joystick'\n"],
+      ["detail='点击出售，继续攒进度' end;tip=o.atSale and '点击绿色出售按钮' or (o.saleDirection or '出售站在田地入口左侧');focus=o.atSale and 'interact' or 'joystick' end",
+        "detail='走进出售站自动出售，继续攒进度' end;tip=o.atSale and '已到达 · 自动出售中' or (o.saleDirection or '出售站在田地入口左侧');focus=o.atSale and '' or 'joystick' end"],
     ],
   },
 ]

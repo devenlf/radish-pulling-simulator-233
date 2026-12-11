@@ -8,7 +8,7 @@ export default [
   {
     file: 'Game/MonitoringConfig.lua',
     edits: [
-      ['    appVersion="1.0.13",\n', '    appVersion="1.0.30",\n'],
+      ['    appVersion="1.0.13",\n', '    appVersion="1.0.31",\n'],
     ],
   },
   {

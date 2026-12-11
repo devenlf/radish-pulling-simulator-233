@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
 const gpu = args.includes('--gpu')
 const sizeAt = args.indexOf('--size'), size = sizeAt >= 0 ? args[sizeAt + 1] : ''
-const names = args.filter((a, i) => !a.startsWith('--') && i !== sizeAt + 1)
+const names = args.filter((a, i) => !a.startsWith('--') && (sizeAt < 0 || i !== sizeAt + 1)) // 不带 --size 时第一个名字不能被当成尺寸值吞掉
 // dbg_acceptance = acceptance.lua 的确定化包装；v_* = 依赖 Maker 验证器全局 V 的脚本（见 tools/browser/lua/）。
 // supplies_rules 由 supplies_acceptance 调用。不跑：monitoring_acceptance（GameAlgo 上报，233 版关闭）、*_visual / reward_preview_* / PublishingCapture（截图夹具）、performance。
 const DEFAULT = [

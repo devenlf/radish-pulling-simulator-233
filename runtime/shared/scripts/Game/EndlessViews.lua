@@ -43,8 +43,9 @@ local function wrapRow(children,opts)
 end
 
 -- ---------------------------------------------------------------- 主页入口
+-- v.menuFit：主页在矮屏上的收小比例（ProgressView.menu 算好放在 v 上，只缩行高、按钮和间距，文字字号不变）
 function M.menuRow(v)
-    local g=v.g;local u=F.unit();local Flow=flow()
+    local g=v.g;local u=F.unit()*(v.menuFit or 1);local Flow=flow()
     if not Flow.available(g) then return UI.Panel{height=0} end
     local info=Flow.info(g)
     local title=info.run and ('继续第 '..info.level..' 关') or '开始挑战'

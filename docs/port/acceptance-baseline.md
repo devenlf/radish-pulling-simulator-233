@@ -25,3 +25,17 @@
 performance（Maker 性能面板）。帧率与 draw call 用 `tools/browser/scenarios/perf.mjs` 测。
 
 纯 Lua 规则测试（`tests/*.lua`）的基准见 `lua-test-baseline.md`：打补丁后与原版逐条一致。
+
+## 2026-12-11 复核（移动端主页收紧 + 走进出售站自动出售，shared/patches.mjs 第 7 节）
+
+尺寸 844×390@3，与不带第 7 节的同一份代码逐条对照（基线副本只去掉第 7 节，其余相同）：
+
+| 脚本 | 结果 | 说明 |
+|---|---|---|
+| mobile_acceptance | MOBILE_ALL_PASS（同基线） | 主页“开始按钮在屏内”“标题不被挤压”照常通过；acceptance.lua 161、171–189 两边一样 |
+| tutorial_acceptance | 原版脚本第 70 行按设计失败（连带 96 行） | 原版断言“到达出售站高亮互动按钮、点按钮出售”。现在走进出售站自动出售、提示“自动出售中”、不高亮按钮。Maker 工程 `scripts/Tests/tutorial_acceptance.lua` 已按新行为改写，用它跑到 TUTORIAL_HARVEST_SALE_UPGRADE_PASS；剩下 98/147/104/139 就是上表 97/146/103/138（多一行注释） |
+| supplies 95 / progression 73 / coin_rewards 38 | 失败，改动前后一致 | “超时后迟到的回调不发奖”：233 版去掉了 Lua 侧 180 秒广告超时（以宿主 Ads.ts 为准），这类断言不再成立 |
+| v_player_feedback 14 | 失败，改动前后一致 | “HUD keeps one quiet welfare entry”，12-11 界面改版之后就如此，与本次无关 |
+
+新增浏览器场景：`scenarios/mobile-menu.mjs`（568×320 / 740×360 / 844×390 / 1024×768 主页不越界）、`scenarios/sell-area.mjs`（出生点不卖、5 米内自动卖、1 秒间隔、教程第 5 步自动完成）。
+另修：`acceptance.mjs` 不带 `--size` 时会把第一个脚本名吞掉。
