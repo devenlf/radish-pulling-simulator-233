@@ -4,6 +4,13 @@
 // HUD 顶栏“福利”改为金色奖励按钮（Game/StartSupply.hudButton）：开局补给没领完时显示“补给”并打开补给页，
 // 领完后恢复为“福利”打开丰收福利页。
 export default [
+  // GameAlgo 上报的游戏版本（原版一直写着 1.0.13）：跟 TapTap Maker 提审版本走（233 上报走百度统计，不用这个字段）
+  {
+    file: 'Game/MonitoringConfig.lua',
+    edits: [
+      ['    appVersion="1.0.13",\n', '    appVersion="1.0.30",\n'],
+    ],
+  },
   {
     file: 'Game/MobileHUD.lua',
     edits: [
