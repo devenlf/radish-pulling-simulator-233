@@ -9,8 +9,9 @@ local F=require('Game/FarmUI')
 local C=require('Game/EndlessConfig')
 local H={}
 local function flow() return require('Game/EndlessFlow') end
-H.labels={fork='草叉',launcher='榴弹器',tiller='旋耕',cyclone='飓风',hands='徒手'}
-H.icons={fork='fork',launcher='launcher',tiller='fork',cyclone='vacuum',hands='hands'}
+H.labels={fork='草叉',launcher='榴弹器',tiller='旋耕',cyclone='飓风',railgun='电磁炮',bunny='兔子炮',thunder='钉耙',laser='激光犁',hands='徒手'}
+H.icons={fork='fork',launcher='launcher',tiller='fork',cyclone='vacuum',railgun='launcher',bunny='carrot',thunder='fork',laser='totem',hands='hands'}
+H.actions={tiller='翻耕',cyclone='吸拔',railgun='发射',bunny='发射',thunder='横扫',laser='照射'}
 
 function H.shortcuts(v,header)
     local g=v.g;local u=F.unit()
@@ -29,11 +30,12 @@ function H.shortcuts(v,header)
 end
 function H.toolList(v,tr)
     local g=v.g;local u=F.unit();local list={}
-    for _,id in ipairs(flow().slots(g)) do
+    local slots=flow().slots(g);local per=math.max(4,#slots)
+    for _,id in ipairs(slots) do
         local selected=g.d.s.tool==id
         local b=F.button('',function()
             g:cancelHarvest();g.d.s.tool=id;g.world:setTool();v:render()
-        end,{id='endless_tool_'..id,skin=selected and 'orange' or 'glass',width=(tr.w-12)/4*u,height=tr.h*u,padding=0,borderRadius=10*u})
+        end,{id='endless_tool_'..id,skin=selected and 'orange' or 'glass',width=(tr.w-12)/per*u,height=tr.h*u,padding=0,borderRadius=10*u})
         b:AddChild(UI.Panel{position='absolute',left=0,top=0,width='100%',height='100%',pointerEvents='none',
             justifyContent='center',alignItems='center',children={F.icon(H.icons[id],25*tr.size),F.label(H.labels[id],10,{fontColor=F.cream})}})
         list[#list+1]=b
@@ -41,14 +43,19 @@ function H.toolList(v,tr)
     return list
 end
 function H.make(v,controls,area,u)
+    -- 与原版 MobileHUD 的任务条同一位置（萝卜王 / 王子在场时用血条替换任务条，不再上下叠两层）
     local compact=area.w-area.headerRight*2<900
-    local width=math.min(360,area.w-40);local top=compact and 84 or 36
+    local infoLeft=compact and 180 or math.max(264,(area.w-340)/2)
+    local width=compact and math.max(200,area.w-376) or math.min(380,area.w-area.headerRight-332-infoLeft)
+    local top=compact and 52 or 8
+    -- 无尽田拔出直接入账，背包格子没有意义
+    if v.bagCard then v.bagCard:SetVisible(false) end
     v.endlessKingName=F.label('',14,{fontColor=F.cream,flexGrow=1,flexBasis=0,maxLines=1})
     v.endlessKingTime=F.label('',20,{fontColor={255,218,123,255},maxLines=1})
     v.endlessKingHp=UI.ProgressBar{height=9*u,value=1,fillGradient={from={255,110,70,255},to={205,35,30,255}},backgroundColor={70,35,25,220}}
     v.endlessKingShell=UI.ProgressBar{height=5*u,value=1,fillColor={196,206,216,255},backgroundColor={70,70,70,140}}
     v.endlessKingHint=F.label('',11,{fontColor=F.cream,width='100%',textAlign='center',maxLines=1})
-    v.endlessKingPanel=UI.Panel{id='endless_king',position='absolute',left=(area.w-width)/2*u,top=top*u,width=width*u,
+    v.endlessKingPanel=UI.Panel{id='endless_king',position='absolute',left=infoLeft*u,top=top*u,width=width*u,
         paddingHorizontal=8*u,paddingVertical=5*u,gap=3*u,borderRadius=12*u,borderWidth=u,borderColor={255,207,105,235},
         backgroundColor={46,24,16,228},visible=false,pointerEvents='none',
         children={F.row({v.endlessKingName,v.endlessKingTime},{gap=6*u}),v.endlessKingHp,v.endlessKingShell,v.endlessKingHint}}
@@ -88,10 +95,12 @@ function H.tick(v,a)
             text=spec.king.name..' '..wait..' 秒后出场 · 先拔萝卜攒金币'
         else text='打倒'..k.name..'！别让它吃萝卜回血' end
     else
+        local affix=C.affixNames(spec)
         v.zoneLabel:SetText('第 '..spec.level..' 关  '..sold..' / '..target);v.progress:SetValue(math.min(1,sold/target))
-        text='拔出 '..math.floor(C.targetFraction*100)..'% 过关：'..sold..' / '..target
+        text='拔出 '..math.floor(C.targetFraction*100)..'% 过关：'..sold..' / '..target..(affix~='' and ('  ·  '..affix) or '')
         if e.prince and e.prince:alive() then text='萝卜王子出没！打倒它有宝箱' end
     end
+    if (e.stunT or 0)>0 then text='被炸晕了！'..math.ceil(e.stunT)..' 秒内拔不了萝卜' end
     v.taskLabel:SetText(text);v.captureGoalLabel:SetVisible(false)
     if v.endlessNext then v.endlessNext:SetVisible(x.cleared==true) end
     if v.upgradeButton then
@@ -102,6 +111,7 @@ function H.tick(v,a)
     end
     local show=boss~=nil and boss.state~='dead' and boss.state~='escaped'
     v.endlessKingPanel:SetVisible(show)
+    if v.taskPanel then v.taskPanel:SetVisible(not show) end
     if show then
         v.endlessKingName:SetText(boss.name..'  '..math.ceil(boss.hp)..' / '..boss.maxHp)
         local t=math.ceil(boss.timeLeft)
@@ -122,6 +132,9 @@ function H.tick(v,a)
             local heading=math.deg(math.atan(dx,dz))-g.player.yaw
             hint=headings[math.floor((heading+22.5)/45)%8+1]..' '..math.ceil(math.sqrt(dx*dx+dz*dz))..' 米'
             if boss.shell>0 then hint=hint..' · 铁甲：单下拔力 10 以上才打得动' end
+            local decoys=Flow.decoysAlive and Flow.decoysAlive() or 0
+            if decoys>0 then hint='分身 ×'..decoys..' 在帮它回血！打掉分身各 +'..C.clone.timeBonus..' 秒 · '..hint
+            elseif boss.enraged and boss:enraged() then hint='狂暴中！跑得快、回血翻倍 · '..hint end
         end
         v.endlessKingHint:SetText(hint)
     end
@@ -129,8 +142,8 @@ function H.tick(v,a)
     local tool=d.s.tool
     if (tool=='hands' or tool=='fork') and require('Game/EndlessWorld').aimed(g.world,tool=='hands' and 3.6 or 5) then
         v.actionText:SetText('打王')
-    elseif tool=='tiller' or tool=='cyclone' then
-        v.actionText:SetText(tool=='tiller' and '翻耕' or '吸拔')
+    elseif H.actions[tool] then
+        v.actionText:SetText(H.actions[tool])
     end
 end
 return H

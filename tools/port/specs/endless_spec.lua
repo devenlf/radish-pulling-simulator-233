@@ -111,7 +111,8 @@ test('chest weapons (= 海草塔宝箱神装): from L4, pity grows, one per leve
     local tampered=r:snapshot();tampered.pending={tiller=t+10};assert(Run.fromSnapshot(tampered,t)==nil,'tiller is never a chest weapon')
     -- 看完视频：永久解锁 Lv1，不再进掉落池
     assert(r:unlockPending('cyclone',t+410) and r.weapons.cyclone==1 and r.pending.cyclone==nil)
-    assert(#r:dropPool()==0 and r:rollDrop(9,0,0,t+500)==nil and not r:entry('cyclone').locked)
+    local pool=r:dropPool();assert(#pool==4 and pool[1]=='railgun' and not r:entry('cyclone').locked,'cyclone leaves the pool')
+    assert(r:rollDrop(9,0,.99,t+500)=='laser' and r:rollDrop(9,0,0,t+500)==nil,'one per level')
     -- 1.0.27 的存档没有这些字段
     local legacy=Run.new(2):snapshot();legacy.pending=nil;legacy.godDry=nil;legacy.godLevel=nil
     local l=Run.fromSnapshot(legacy);assert(l and l.godDry==0 and l.godLevel==0 and next(l.pending)==nil)
@@ -184,6 +185,92 @@ test('king: burrower is invulnerable underground, resurfaces within the field an
     run(k,env(food),10.2);assert(k.state=='burrow' and k:damage(999)==0,'invulnerable while burrowing')
     assert(k.toX>=-6 and k.toX<=6 and k.toZ>=5 and k.toZ<=15)
     run(k,env(food),1.5);assert(k.state=='roam' and math.abs(k.x-k.toX)<1 and math.abs(k.z-k.toZ)<1)
+end)
+
+local function kinds(k) local out={};for _,e in ipairs(k:pop()) do out[e.kind]=e end;return out end
+
+test('kings 4–5 and mixed: clone at L20, berserk at L25, L30+ picks 2 (L50+ 3) of 4 traits + regrow, deterministic',function()
+    assert(C.king(20).traits[1]=='clone' and #C.king(20).traits==1)
+    assert(C.king(25).traits[1]=='berserk' and #C.king(25).traits==1)
+    for l=30,45,5 do
+        local t=C.king(l).traits;assert(#t==3 and t[3]=='regrow' and t[1]~=t[2],'L'..l..' two traits + regrow')
+        assert(table.concat(t,',')==table.concat(C.king(l).traits,','),'same level, same mix')
+    end
+    assert(#C.king(50).traits==4 and C.king(50).traits[4]=='regrow')
+    local seen={};for l=30,200,5 do for _,t in ipairs(C.king(l).traits) do seen[t]=true end end
+    assert(seen.shell and seen.burrow and seen.clone and seen.berserk,'every trait shows up in mixes')
+    assert(C.traitNames.clone and C.traitHints.berserk)
+end)
+
+test('clone king: splits once at 50% (decoys 8% hp, no crown, never escape); decoys alive → true king heals 1%/s',function()
+    local k=K.new(C.king(20),{x=0,z=10});run(k,env(),1.5)
+    k:damage(13000*.49);assert(not k.split)
+    k:damage(13000*.02);local ev=kinds(k);assert(k.split and ev.split,'split at 50%')
+    k:damage(100);assert(not kinds(k).split,'splits only once')
+    local d=K.new(C.decoy(C.king(20)),{x=2,z=10});assert(d.kind=='decoy' and d.maxHp==1040 and d.spec.decoy)
+    run(d,env(),100);assert(d:alive() and d.state~='dig','decoys never count down or escape')
+    local hp=k.hp;k.decoysAlive=2;run(k,env(),1);assert(near(k.hp-hp,130,1),'+1%/s while decoys live')
+    k.decoysAlive=0;hp=k.hp;run(k,env(),1);assert(near(k.hp,hp),'no heal without decoys')
+end)
+
+test('berserk king: summons 2 bombs every 12s; below 30% rages once (speed ×1.6, healing ×2)',function()
+    local k=K.new(C.king(25),{x=0,z=10});run(k,env(),1.5)
+    run(k,env(),11.9);assert(not kinds(k).summon)
+    run(k,env(),.2);local ev=kinds(k);assert(ev.summon and ev.summon.count==2,'summon at 12s')
+    assert(not k:enraged());k:damage(20000*.71);assert(k:enraged() and kinds(k).rage,'rage under 30%')
+    k:damage(10);assert(not kinds(k).rage,'rage event once')
+    local food={{x=0,z=10.4}};local e=env(food);k.x,k.z=0,10;local hp=k.hp;k.eatT=0;k.fleeT=0;k:update(.05,e);assert(near(k.hp-hp,400),'eat heals 2% while raging')
+    local x0=k.x;k.state='roam';k.fleeT=0;k.heading=math.pi/2;k.tx=nil;k.seekT=9;k:update(1,env());assert(near(k.x-x0,.9*1.6,.05),'×1.6 speed')
+end)
+
+test('mixed king regrows: emits regrow every second while roaming',function()
+    local k=K.new(C.king(30),{x=0,z=10});run(k,env(),1.5)
+    run(k,env(),1.05);assert(kinds(k).regrow,'regrow tick')
+end)
+
+test('affixes: none before L6, one from L6, two from L15, never on king levels; effects applied to the level spec',function()
+    for seed=1,40 do
+        assert(#C.level(5,seed).affixes==0 and #C.level(3,seed).affixes==0)
+        assert(#C.level(6,seed).affixes==1 and #C.level(14,seed).affixes==1)
+        assert(#C.level(16,seed).affixes==2 and #C.level(20,seed).affixes==0)
+        local a=C.level(16,seed).affixes;assert(a[1]~=a[2])
+    end
+    local found={}
+    for seed=1,300 do
+        local s=C.level(7,seed);local id=s.affixes[1];found[id]=true
+        if id=='hard' then assert(near(s.soil,C.soil(7)*1.5)) end
+        if id=='long' then assert(s.longWeight==60) end
+        if id=='prince' then assert(s.prince,'prince guaranteed') end
+        if id=='stones' then assert(s.target<C.target(7),'stones excluded from the target') end
+    end
+    for _,a in ipairs(C.affixes) do assert(found[a.id],'affix appears: '..a.id) end
+    assert(C.affixNames({affixes={'hard','gold'}})=='板结硬土 · 金萝卜田')
+end)
+
+test('affix field: stones block cells and break by blasts (≥8 power) for coins; gold ×10; long ×2',function()
+    local r=Run.new(11);local spec=C.level(7,r.seed)
+    spec.stones=true;spec.gold=true;spec.long=true;spec.affixes={'stones','gold','long'}
+    local d=E.create(spec,r)
+    assert(#d.stoneList>100 and #d.goldList>30,'about 10% stones and 5% gold')
+    local s=d.stoneList[5];assert(d:state(2,s.id)==3 and not d:pull(2,s.id,999),'stone cannot be pulled')
+    assert(d:breakStones(s.x,s.z,.3,3)==0,'weak blast does nothing')
+    local coins=d.s.coins;assert(d:breakStones(s.x,s.z,.3,12)>=1 and d.broken[s.id] and d.s.coins>coins)
+    local st=d:stage();assert(not st.states[tostring(s.id)],'stones not written into the stage')
+    local d2=E.create(spec,r);assert(d2:restore(st) and d2.broken[s.id],'broken stones survive reload')
+    local g=d.goldList[3];coins=d.s.coins;assert(d:pull(2,g.id,999));d:flush()
+    assert(near(d.s.coins-coins,d:unitPrice()*10),'gold ×10')
+    local longId;for id=1,spec.carrots do if not d.stoneSet[id] and not d.goldSet[id] and select(2,d:carrotTrait(2,id))==3 then longId=id;break end end
+    coins=d.s.coins;assert(d:pull(2,longId,999));d:flush();assert(near(d.s.coins-coins,d:unitPrice()*2),'long ×2')
+    assert(d:remaining()==spec.carrots-#d.stoneList-2)
+end)
+
+test('regrow: brings back eaten / sold cells around a point, never stones or loose carrots',function()
+    local r=Run.new(3);local spec=C.level(30,r.seed);local d=E.create(spec,r)
+    local x,z=d:position(2,560) -- 第 4 行中间（每行 125 格）
+    for id=540,580 do d:consume(2,id,'eaten') end
+    local n=d:regrow(x,z,1.6,3);assert(n==3,'regrew '..n)
+    local back=0;for id=540,580 do if d:state(2,id)==0 then back=back+1 end end;assert(back==3)
+    assert(d:regrow(x,z,1.6,100)>3)
 end)
 
 test('king: damage multiplier, explosive ×3, death event, ray hit on the body only',function()

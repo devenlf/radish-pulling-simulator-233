@@ -210,4 +210,24 @@ function L.defaultCenter(id,w,h)
         '        endless_revive="gap_c1b342a766454a9f84566d87c276e454", -- 萝卜王·拽回\n'],
     ],
   },
+  // ---------------------------------------------------------------- 6. 全游戏界面改版（2026-12-11，用户：界面太乱太丑，整个游戏一起优化）
+  // 外观全部在新脚本 Game/Theme.lua；这里只在原版文件末尾各加一行挂上去（不动任何页面里的行，233 补丁照常对得上）。
+  {
+    file: 'Game/FarmUI.lua',
+    edits: [
+      ['end\nreturn F\n', "end\nrequire('Game/Theme').farm(F) -- 界面主题：配色、卡片、按钮、金币胶囊\nreturn F\n"],
+    ],
+  },
+  {
+    file: 'Game/Views.lua',
+    edits: [
+      ['end\nreturn V\n', "end\nrequire('Game/Theme').views(V) -- 界面主题：页面外框、提示条位置\nreturn V\n"],
+    ],
+  },
+  {
+    file: 'Game/RewardUI.lua',
+    edits: [
+      ['end\nreturn E\n', "end\nrequire('Game/Theme').reward(E) -- 界面主题：激励视频按钮只留一个红点\nreturn E\n"],
+    ],
+  },
 ]

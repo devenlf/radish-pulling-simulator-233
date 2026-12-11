@@ -7,6 +7,9 @@
 --   env.random()           → [0,1)
 -- 状态：emerge（钻出，1.5 秒，不计时）→ roam ⇄ eat（低头吃，僵直）/ burrow（钻地换位，无敌）
 --       → dig（逃跑倒计时归零，钻地 2 秒，仍可打、伤害减半）→ escaped；血量打空 → dead。
+-- 特性（spec.traits）：shell 铁甲、burrow 钻地、clone 分身（半血 emit 'split'，流程层生成假身；decoysAlive>0 时真身回血）、
+--   berserk 狂暴（每 12 秒 emit 'summon' 召唤爆炸萝卜；<30% 血 emit 'rage'，移速 ×1.6、回血 ×2）、
+--   regrow 疯长（每秒 emit 'regrow'，流程层在它脚下长回萝卜）。假身 kind='decoy'：不计时、不逃跑、不分身。
 local C=require('Game/EndlessConfig')
 local K={};K.__index=K
 
@@ -27,8 +30,16 @@ function K.new(spec,opts)
     self.shellMax=has(spec,'shell') and math.floor(spec.hp*C.shell.fraction+.5) or 0
     self.shell=self.shellMax
     self.burrows=has(spec,'burrow')
+    self.clones=has(spec,'clone');self.split=false;self.decoysAlive=0
+    self.berserks=has(spec,'berserk');self.raged=false;self.summonT=C.berserk.every
+    self.regrows=has(spec,'regrow');self.regrowT=C.regrow.every
+    if spec.kind=='decoy' then self.stateT=C.emerge*.4 end
     return self
 end
+function K:traits() return self.spec.traits or {} end
+-- 狂暴一旦触发就一直狂暴（回血回到 30% 以上也不解除）
+function K:enraged() return self.berserks and (self.raged or self:fraction()<C.berserk.at) end
+function K:healMul() return self:enraged() and C.berserk.healMul or 1 end
 function K:emit(kind,data) data=data or {};data.kind=kind;self.events[#self.events+1]=data end
 function K:pop() local e=self.events;self.events={};return e end
 function K:alive() return self.state~='dead' and self.state~='escaped' end
@@ -39,7 +50,7 @@ function K:clampPos()
     local b=self.bounds;self.x=clamp(self.x,b.x0,b.x1);self.z=clamp(self.z,b.z0,b.z1)
 end
 function K:heal(fraction)
-    self.hp=math.min(self.maxHp,self.hp+self.maxHp*fraction)
+    self.hp=math.min(self.maxHp,self.hp+self.maxHp*fraction*self:healMul())
 end
 function K:update(dt,env)
     if not self:alive() then return end
@@ -55,10 +66,24 @@ function K:update(dt,env)
         if self.stateT<=0 then self.state='escaped';self:emit('escaped') end
         return
     end
-    self.timeLeft=self.timeLeft-dt
-    if self.timeLeft<=10 and not self.warned then self.warned=true;self:emit('warn') end
-    if self.timeLeft<=0 then
-        self.timeLeft=0;self.state='dig';self.stateT=C.escapeDig;self:emit('dig');return
+    if self.kind~='decoy' then
+        self.timeLeft=self.timeLeft-dt
+        if self.timeLeft<=10 and not self.warned then self.warned=true;self:emit('warn') end
+        if self.timeLeft<=0 then
+            self.timeLeft=0;self.state='dig';self.stateT=C.escapeDig;self:emit('dig');return
+        end
+    end
+    -- 分身：假身活着时真身持续回血（钻地中也回）
+    if self.decoysAlive>0 then self:heal(C.clone.heal*dt) end
+    -- 狂暴：定时召唤爆炸萝卜（钻地中不召唤）
+    if self.berserks and self.state~='burrow' then
+        self.summonT=self.summonT-dt
+        if self.summonT<=0 then self.summonT=C.berserk.every;self:emit('summon',{count=C.berserk.count,x=self.x,z=self.z}) end
+    end
+    -- 疯长：脚下长回萝卜
+    if self.regrows and self.state~='burrow' then
+        self.regrowT=self.regrowT-dt
+        if self.regrowT<=0 then self.regrowT=C.regrow.every;self:emit('regrow',{x=self.x,z=self.z}) end
     end
     if self.state=='burrow' then
         self.stateT=self.stateT-dt
@@ -117,6 +142,7 @@ function K:update(dt,env)
         if self.tx and (self.tx-self.x)^2+(self.tz-self.z)^2<(C.eat.radius*.5)^2 then speed=0 end
     end
     speed=speed*(1-self.slow)
+    if self:enraged() then speed=speed*C.berserk.speedMul end
     self.x=self.x+math.sin(self.heading)*speed*dt;self.z=self.z+math.cos(self.heading)*speed*dt
     local bx,bz=self.x,self.z;self:clampPos()
     if bx~=self.x or bz~=self.z then self.heading=self.heading+math.pi*.75 end
@@ -140,7 +166,9 @@ function K:damage(amount,single,source)
     self.hp=self.hp-dealt;self.hitT=.22
     self.recent=self.recent+dealt;self.recentT=1
     if self.recent>=self.maxHp*C.move.fleeDamage then self.fleeT=C.move.fleeTime;self.recent=0 end
-    if self.hp<=0 then self.hp=0;self.state='dead';self:emit('dead') end
+    if self.hp<=0 then self.hp=0;self.state='dead';self:emit('dead');return dealt end
+    if self.clones and not self.split and self.hp<=self.maxHp*C.clone.at then self.split=true;self:emit('split',{x=self.x,z=self.z}) end
+    if self.berserks and not self.raged and self:enraged() then self.raged=true;self:emit('rage') end
     return dealt
 end
 -- 看视频拽回：带着剩下的血回来，逃跑时间 +20 秒
@@ -177,7 +205,8 @@ end
 function K:within(x,z,r) return (self.x-x)^2+(self.z-z)^2<=(r+self.radius)^2 end
 function K:snapshot()
     return {kind=self.kind,hp=self.hp,shell=self.shell,x=self.x,z=self.z,state=self.state,stateT=self.stateT,
-        timeLeft=self.timeLeft,totalTime=self.totalTime,revived=self.revived,warned=self.warned,toX=self.toX,toZ=self.toZ,burrowT=self.burrowT}
+        timeLeft=self.timeLeft,totalTime=self.totalTime,revived=self.revived,warned=self.warned,toX=self.toX,toZ=self.toZ,burrowT=self.burrowT,
+        split=self.split,raged=self.raged,summonT=self.summonT}
 end
 function K.restore(spec,t,opts)
     local k=K.new(spec,opts)
@@ -194,6 +223,8 @@ function K.restore(spec,t,opts)
     if n(t.totalTime,0,600) then k.totalTime=t.totalTime end
     k.revived=t.revived==true;k.warned=t.warned==true
     if n(t.burrowT,0,60) then k.burrowT=t.burrowT end
+    k.split=t.split==true;k.raged=t.raged==true
+    if n(t.summonT,0,60) then k.summonT=t.summonT end
     return k
 end
 return K

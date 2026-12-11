@@ -11,6 +11,10 @@ local function flow() return require('Game/EndlessFlow') end
 function M.build(w)
     local F=flow();local e=F.state
     w.endless=e;w.interactions={}
+    -- World:build 已经清空了场景根节点：上一关的炮弹 / 兔子 / 标记 / 龙卷风节点都没了，只清列表
+    w.endlessShots={};w.endlessFlashes={};w.endlessMarks={};w.endlessTornadoes={};w.endlessBeam=nil;w.endlessBeamNode=nil
+    w.endlessStonesDirty=true
+    if e then for _,b in ipairs(e.bombs or {}) do b.node=nil end end
     w.endlessFx=Fx.new(w)
     if w.d.s.endless.cleared then w.endlessFx:showNext() end
     if e then for _,b in ipairs({e.king,e.prince}) do if b and b:alive() then w.endlessFx:spawned(b,true) end end end
@@ -19,6 +23,7 @@ local function bosses()
     local e=flow().state;if not e then return {} end
     local out={}
     if e.king and e.king:active() then out[#out+1]=e.king end
+    for _,k in ipairs(e.decoys or {}) do if k:active() then out[#out+1]=k end end
     if e.prince and e.prince:active() then out[#out+1]=e.prince end
     return out
 end
@@ -34,10 +39,19 @@ local function hit(w,boss,amount,single,source)
 end
 M.hit=hit
 function M.blast(w,x,z,radius,power)
-    -- 爆炸萝卜（World:updateSpecial / 打断）固定半径 3.5、拔力 12
+    -- 爆炸萝卜（World:updateSpecial / 打断 / 狂暴王召唤）固定半径 3.5、拔力 12
     local source=(radius==3.5 and power==12) and 'explosive' or 'blast'
     for _,b in ipairs(bosses()) do
         if b:within(x,z,radius) then hit(w,b,power,power,source) end
+    end
+    -- 石头田：爆炸炸碎石头
+    local d=w.d
+    if d.breakStones and d:breakStones(x,z,radius,power)>0 then w.endlessStonesDirty=true end
+    -- 爆炸萝卜炸到玩家会晕（狂暴王召唤的；或者本关有「爆炸萝卜潮」词缀）
+    local e=flow().state
+    if source=='explosive' and e and (e.spec.bombs or w.endlessOwnBomb) then
+        local p=w.player.node.position
+        if (p.x-x)^2+(p.z-z)^2<=radius*radius then flow().stunWorld(w,C.bomb.stun) end
     end
 end
 function M.area(w,tool,x,z,radius,yaw)
@@ -102,13 +116,17 @@ function Fx:spawned(b,instant)
     local unit=1/height -- 模型统一到 1 米高，再按 scale 放大
     n.scale=Vector3.ONE*scale*unit*.62
     local gold=self:material('gold',1,.78,.12)
-    local crown=n:CreateChild('Crown');crown.position=Vector3(0,height*1.02,0)
-    shape(crown,'Cylinder',Vector3(0,0,0),Vector3(height*.34,height*.12,height*.34),gold)
-    for i=0,4 do
-        local a=i/5*math.pi*2
-        shape(crown,'Cone',Vector3(math.sin(a)*height*.14,height*.1,math.cos(a)*height*.14),Vector3(height*.07,height*.14,height*.07),gold)
+    -- 分身没有王冠（戴王冠的才是真身）
+    local crown
+    if b.kind~='decoy' then
+        crown=n:CreateChild('Crown');crown.position=Vector3(0,height*1.02,0)
+        shape(crown,'Cylinder',Vector3(0,0,0),Vector3(height*.34,height*.12,height*.34),gold)
+        for i=0,4 do
+            local a=i/5*math.pi*2
+            shape(crown,'Cone',Vector3(math.sin(a)*height*.14,height*.1,math.cos(a)*height*.14),Vector3(height*.07,height*.14,height*.07),gold)
+        end
+        if b.kind=='prince' then crown.scale=Vector3.ONE*.7 end
     end
-    if b.kind=='prince' then crown.scale=Vector3.ONE*.7 end
     local shell
     if b.shellMax>0 then
         shell=shape(n,'Cylinder',Vector3(0,height*.45,0),Vector3(height*.78,height*.42,height*.78),self:material('steel',.45,.5,.55))
@@ -158,6 +176,7 @@ function Fx:update(dt)
         if b.state~='burrow' and v.mound then v.mound:Remove();v.mound=nil end
         local wobble=b.state=='eat' and 22 or 0
         local squash=b.hitT>0 and math.sin(b.hitT/.22*math.pi)*.18 or 0
+        if b.enraged and b:enraged() then squash=squash+math.sin(self.t*18)*.05 end
         local hop=(b.state=='roam') and math.abs(math.sin(self.t*(b.fleeT>0 and 14 or 7)))*.08*v.worldHeight or 0
         v.node.position=Vector3(b.x,ground-sink*v.worldHeight*1.1+hop+lift,b.z)
         v.node.rotation=Quaternion(wobble,math.deg(b.heading)+spin,0)
@@ -182,7 +201,75 @@ function Fx:update(dt)
             self.views[b]=nil
         end
     end
+    self:updateBombs(dt)
+    self:updateAffixes()
     local _=cam
+end
+-- 狂暴王召唤的爆炸萝卜：原版 M03_explosive 模型，蹦跳着追玩家
+function Fx:updateBombs(dt)
+    local e=flow().state;local w=self.w
+    local live={}
+    for _,b in ipairs(e and e.bombs or {}) do
+        live[b]=true
+        if not b.node then
+            b.node=w:asset('M03_explosive',nil,Vector3(b.x,0,b.z)) or shape(w.root,'Sphere',Vector3(b.x,.3,b.z),Vector3(.5,.5,.5),self:material('bomb',.9,.2,.1))
+            self.bombs=self.bombs or {};self.bombs[b]=b.node
+            for i=1,3 do w:soilFeedback(b.x+(math.random()-.5),b.z+(math.random()-.5),2) end
+        end
+        local blink=b.fuse<1.5 and (math.floor(self.t*10)%2==0) and 1.15 or 1
+        b.node.position=Vector3(b.x,math.abs(math.sin(self.t*12+b.fuse))*.12,b.z);b.node.scale=Vector3.ONE*blink
+    end
+    for b,node in pairs(self.bombs or {}) do
+        if not live[b] then node:Remove();self.bombs[b]=nil end
+    end
+end
+-- 词缀表现：石头田的石头、金萝卜田的金光（只画玩家附近 16 米；走动 1.5 米或石头被炸碎时刷新）
+local AFFIX_RADIUS=16
+function Fx:affixGroup(name,model,material)
+    self.groups=self.groups or {}
+    if not self.groups[name] then
+        local node=self.w.root:CreateChild('Affix'..name)
+        local group=node:CreateComponent('StaticModelGroup')
+        group.model=cache:GetResource('Model','Models/'..model..'.mdl');group.material=material;group.castShadows=false
+        self.groups[name]={node=node,group=group,pool={}}
+    end
+    return self.groups[name]
+end
+function Fx:fillGroup(g,list,place)
+    g.group:RemoveAllInstanceNodes()
+    for i,item in ipairs(list) do
+        local n=g.pool[i];if not n then n=g.node:CreateChild('I');g.pool[i]=n end
+        place(n,item);g.group:AddInstanceNode(n)
+    end
+end
+function Fx:updateAffixes()
+    local w=self.w;local d=w.d
+    if not d.stoneList or (#d.stoneList==0 and #d.goldList==0) then return end
+    local p=w.player.node.position;local last=self.affixAt
+    local moved=not last or (p.x-last.x)^2+(p.z-last.z)^2>2.25
+    local goldDirty=self.goldRevision~=d.rootRevision and (self.t-(self.goldAt or -9))>.4
+    if not moved and not w.endlessStonesDirty and not goldDirty then return end
+    self.affixAt={x=p.x,z=p.z};w.endlessStonesDirty=false;self.goldRevision=d.rootRevision;self.goldAt=self.t
+    local r2=AFFIX_RADIUS*AFFIX_RADIUS
+    if #d.stoneList>0 then
+        local list={}
+        for _,s in ipairs(d.stoneList) do
+            if not d.broken[s.id] and (s.x-p.x)^2+(s.z-p.z)^2<=r2 then list[#list+1]=s end
+        end
+        local g=self:affixGroup('Stones','Sphere',self:material('stone',.52,.5,.46))
+        self:fillGroup(g,list,function(n,s)
+            local k=.75+(s.id%7)*.06
+            n.position=Vector3(s.x,.06,s.z);n.scale=Vector3(.34*k,.22*k,.3*k);n.rotation=Quaternion(0,(s.id*37)%360,0)
+        end)
+    end
+    if #d.goldList>0 then
+        local list={}
+        for _,c in ipairs(d.goldList) do
+            if d:state(2,c.id)==0 and (c.x-p.x)^2+(c.z-p.z)^2<=r2 then list[#list+1]=c end
+        end
+        local g=self:affixGroup('Gold','Sphere',self:material('goldglow',1,.82,.2))
+        self:fillGroup(g,list,function(n,c) n.position=Vector3(c.x,.72,c.z);n.scale=Vector3(.13,.13,.13) end)
+    end
 end
 M.Fx=Fx
 M.shape=shape

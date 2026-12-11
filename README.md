@@ -85,6 +85,16 @@ node tools/browser/preview-check.mjs # 预览开着时：4 个参考机型 × �
   广告位 `endless_supply` / `endless_weapon` / `endless_ticket` / `endless_revive` 已在 GameAlgo 登记，ID 由
   `runtime/shared/patches.mjs` 第 5 节写进 `Game/MonitoringConfig.lua`（TapTap 报表与 233 百度统计都按入口分开）。
   233 / 虎扑开了免广告卡时 `PlatformHost.ts` 的 `adShow` 直接回“看完”，四个位都直接领。
+- M3 玩法（2026-12-11）：分身王（半血分出 2 个无王冠假身，打掉一个 +5 秒，假身在时真身每秒回 1%）、
+  狂暴王（每 12 秒召唤 2 个追人的爆炸萝卜，可引去炸它；<30% 血狂暴且不解除）、第 30 关起混合王（随机 2 / 第 50 关起 3 个特性 + 萝卜疯长）；
+  6 把神器（旋耕 / 飓风 / 电磁萝卜炮 / 兔子大炮 / 雷霆钉耙 / 激光犁），后 5 把进宝箱掉落池；
+  丰收关词缀（第 6 关起 1 个、第 15 关起 2 个）：板结硬土、长萝卜田、爆炸萝卜潮、石头田、金萝卜田、王子出没。
+  石头 / 金萝卜按关卡种子哈希（一个哈希值分两段区间，互不重叠）。
+- 界面改版（2026-12-11，全游戏）：新脚本 `Game/Theme.lua`，由 `runtime/shared/patches.mjs` 第 6 节挂到原版
+  FarmUI / Views / RewardUI 末尾（配色、卡片、按钮、页面外框、提示条位置、视频按钮红点只留一个）。无尽页面在 `EndlessViews.lua` 重做。
+  看效果：`cp .cache/gamedata/lua-pack.json .cache/web-preview/gamedata/`（web-preview = build/web-mobile 副本）→
+  `node tools/browser/run.mjs tools/browser/scenarios/ui-tour.mjs --dir .cache/web-preview --out .cache/browser/ui-xxx` →
+  `node tools/browser/contact-sheet.mjs .cache/browser/ui-xxx`；玩法巡游 `scenarios/endless-m3.mjs`。
 
 ## 233 兼容要求（每次改动都要守住）
 

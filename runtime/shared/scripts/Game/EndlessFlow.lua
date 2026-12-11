@@ -53,11 +53,19 @@ end
 function F.install(g,stage)
     local e=F.state;local run=e.run
     e.spec=run:spec();e.king=nil;e.prince=nil;e.failed=false;e.saveT=0;e.auraT=0
+    e.decoys={};e.bombs={};e.stunT=0;e.goldT=0;e.goldSum=0
     local d=E.create(e.spec,run,e.settings)
     d.onCrate=function() F.crateOpened(g) end
+    d.onGold=function(coins) e.goldSum=e.goldSum+coins;e.goldT=.6 end
     if stage and not d:restore(stage) then stage=nil end
     local x=d.s.endless
-    if stage and type(stage.king)=='table' and e.spec.king then e.king=K.restore(e.spec.king,stage.king,F.bossOpts(d,'king')) end
+    if stage and type(stage.king)=='table' and e.spec.king then
+        e.king=K.restore(e.spec.king,stage.king,F.bossOpts(d,'king'))
+        for _,t in ipairs(type(stage.decoys)=='table' and stage.decoys or {}) do
+            local k=K.restore(C.decoy(e.spec.king),t,F.bossOpts(d,'decoy'))
+            if k:alive() then e.decoys[#e.decoys+1]=k end
+        end
+    end
     if stage and type(stage.prince)=='table' and e.spec.prince then e.prince=K.restore(e.spec.prince,stage.prince,F.bossOpts(d,'prince')) end
     if run.cleared then x.cleared=true end
     g:installDomain(d,'loaded')
@@ -67,7 +75,7 @@ function F.install(g,stage)
 end
 function F.exit(g)
     local e=F.state;if not e then return end
-    F.save(g)
+    if not e.finished then F.save(g) end
     local mode=e.returnMode or 'boom'
     F.state=nil
     local d,status=g:modeDomain(mode)
@@ -76,7 +84,7 @@ function F.exit(g)
 end
 -- main.lua 的 game:save 在无尽局里改走这里（不写经典 / 爆爽存档）
 function F.save(g)
-    local e=F.state;if not e or not g.d.s.endless then return true end
+    local e=F.state;if not e or not g.d.s.endless or e.finished then return true end
     local d=g.d;local run=e.run
     run.coins=d.s.coins
     if run.cleared then run.stage=nil
@@ -84,6 +92,9 @@ function F.save(g)
         local stage=d:stage()
         stage.king=e.king and e.king:snapshot() or nil
         stage.prince=e.prince and e.prince:snapshot() or nil
+        if e.decoys and #e.decoys>0 then
+            stage.decoys={};for _,k in ipairs(e.decoys) do if k:alive() then stage.decoys[#stage.decoys+1]=k:snapshot() end end
+        end
         run.stage=stage
     end
     local ok=e.store:save(run)
@@ -144,10 +155,20 @@ function F.handle(g,boss,ev)
     elseif ev.kind=='dig' then v:toast('它要钻地逃跑了！最后 2 秒！')
     elseif ev.kind=='shell' then v:toast('铁甲碎了！')
     elseif ev.kind=='burrow' then v:toast('钻地了！看鼓起的土包')
+    elseif ev.kind=='split' then F.splitKing(g,boss)
+    elseif ev.kind=='summon' then
+        for i=1,ev.count or 1 do F.spawnBomb(g,boss.x+math.sin(i*2.4)*1.6,boss.z+math.cos(i*2.4)*1.6) end
+        v:toast('狂暴萝卜王召唤了爆炸萝卜！把它们引过去炸它')
+    elseif ev.kind=='rage' then v:toast(boss.name..'狂暴了！跑得更快、回血翻倍')
+    elseif ev.kind=='regrow' then
+        if g.d.regrow and g.d:regrow(ev.x,ev.z,C.regrow.radius,C.regrow.count)>0 then g.world.rootsDirty=true end
+    elseif ev.kind=='dead' and boss.kind=='decoy' then F.decoyDown(g,boss)
     elseif ev.kind=='dead' then
         if boss.kind=='king' then F.kingDown(g,boss) else F.princeDown(g,boss) end
+    elseif ev.kind=='escaped' and boss.kind=='decoy' then
     elseif ev.kind=='escaped' then
         if boss.kind=='king' then
+            F.clearDecoys(false)
             e.failed=true;g:save();v:open('endless_fail')
         else
             -- 王子跑了：卷走身边 3 米的萝卜
@@ -169,6 +190,7 @@ function F.kingDown(g,boss)
     d.s.coins=d.s.coins+bounty
     run.kingsKilled=run.kingsKilled+1;run.tickets=run.tickets+1
     e.chest={bounty=bounty,fast=fast,name=boss.name}
+    F.clearDecoys(true);e.bombs={}
     F.clear(g,'king')
     g.views:open('endless_chest')
 end
@@ -187,6 +209,72 @@ function F.princeDown(g,boss)
     else
         g.views:rewardEffect('gear',{title='打倒萝卜王子！',name='+'..money(bounty)..' 金币',detail=ticket and '另得 1 张免费升级券' or '宝箱里只有金币'})
     end
+end
+
+-- ---------------------------------------------------------------- 分身 / 爆炸萝卜 / 晕眩
+function F.splitKing(g,king)
+    local e=F.state;local d=g.d;e.decoys=e.decoys or {}
+    for i=1,C.clone.count do
+        local opts=F.bossOpts(d,'decoy')
+        local a=king.heading+(i==1 and 2.1 or -2.1)
+        opts.x=king.x+math.sin(a)*C.clone.spread;opts.z=king.z+math.cos(a)*C.clone.spread
+        local k=K.new(C.decoy(king.spec),opts);k.heading=a
+        e.decoys[#e.decoys+1]=k
+        if g.world.endlessFx then g.world.endlessFx:spawned(k) end
+    end
+    g.views:toast(king.name..'分身了！戴王冠的才是真身；分身活着它会一直回血')
+end
+function F.decoyDown(g,k)
+    local e=F.state;local king=e.king
+    if king and king:alive() then
+        king.timeLeft=king.timeLeft+C.clone.timeBonus;king.totalTime=king.totalTime+C.clone.timeBonus
+        if king.timeLeft>10 then king.warned=false end
+    end
+    g.views:toast('打掉一个分身！逃跑时间 +'..C.clone.timeBonus..' 秒')
+end
+-- 王死了：分身一起炸掉（dead 动画）；王跑了：分身直接消失
+function F.clearDecoys(pop)
+    local e=F.state;if not e or not e.decoys then return end
+    for _,k in ipairs(e.decoys) do if k:alive() then k.state=pop and 'dead' or 'escaped' end end
+    e.decoys={}
+end
+function F.decoysAlive()
+    local e=F.state;local n=0
+    for _,k in ipairs(e and e.decoys or {}) do if k:alive() then n=n+1 end end
+    return n
+end
+-- 爆炸萝卜（狂暴王召唤）：追玩家，贴脸或引信到点就炸；同时最多 C.bomb.max 个
+function F.spawnBomb(g,x,z)
+    local e=F.state;e.bombs=e.bombs or {}
+    if #e.bombs>=C.bomb.max then return nil end
+    local b={x=x,z=z,fuse=C.bomb.fuse,t=0}
+    e.bombs[#e.bombs+1]=b
+    return b
+end
+function F.explodeBomb(g,b)
+    local w=g.world
+    if w.blastFX then w.blastFX:explode(b.x,b.z,C.bomb.radius,'carrot') end
+    -- 半径 3.5 / 拔力 12 = 爆炸萝卜：打王 ×3；炸到玩家的晕眩在 EndlessWorld.blast 里统一结算
+    w.endlessOwnBomb=true;w:blast(b.x,b.z,C.bomb.radius,C.bomb.power);w.endlessOwnBomb=false
+    b.done=true
+end
+function F.updateBombs(g,dt)
+    local e=F.state;local list=e.bombs;if not list or #list==0 then return end
+    local p=g.player.node.position
+    for i=#list,1,-1 do
+        local b=list[i];b.t=b.t+dt;b.fuse=b.fuse-dt
+        local dx,dz=p.x-b.x,p.z-b.z;local dist=math.sqrt(dx*dx+dz*dz)
+        if b.t>.6 and dist>.01 then local step=math.min(dist,C.bomb.speed*dt);b.x=b.x+dx/dist*step;b.z=b.z+dz/dist*step end
+        if b.fuse<=0 or (b.t>.6 and dist<=C.bomb.trigger) then F.explodeBomb(g,b) end
+        if b.done then table.remove(list,i) end
+    end
+end
+-- 被炸晕：这段时间拔不了萝卜（移动照常）。狂暴王的爆炸萝卜、爆炸萝卜潮词缀里的原版爆炸萝卜都走这里。
+function F.stunWorld(w,seconds)
+    local e=F.state;if not e then return end
+    e.stunT=math.max(e.stunT or 0,seconds)
+    w.cooldown=math.max(w.cooldown or 0,seconds)
+    w.message='被炸晕了！'..seconds..' 秒内拔不了萝卜'
 end
 
 -- ---------------------------------------------------------------- 宝箱神器（同海草塔宝箱神装）
@@ -270,6 +358,7 @@ function F.update(g,dt)
     if spec.king and not x.kingSpawned and not x.cleared and (x.elapsed>=C.kingDelay or sold>=spec.carrots*C.kingFraction) then F.spawn(g,'king') end
     if spec.prince and not x.princeSpawned and not x.cleared and sold>=spec.target*C.princeAt then F.spawn(g,'prince') end
     local env
+    if e.king then e.king.decoysAlive=F.decoysAlive() end
     for _,kind in ipairs({'king','prince'}) do
         local boss=e[kind]
         if boss and not e.failed then
@@ -278,6 +367,21 @@ function F.update(g,dt)
             for _,ev in ipairs(boss:pop()) do F.handle(g,boss,ev) end
         end
     end
+    local decoys=e.decoys or {}
+    for i=#decoys,1,-1 do
+        local k=decoys[i]
+        if k:alive() and not e.failed then env=env or F.env(g);k:update(dt,env) end
+        for _,ev in ipairs(k:pop()) do F.handle(g,k,ev) end
+        if not k:alive() and e.decoys==decoys then table.remove(decoys,i) end
+    end
+    F.updateBombs(g,dt)
+    if (e.stunT or 0)>0 then e.stunT=math.max(0,e.stunT-dt) end
+    if (e.goldT or 0)>0 then
+        e.goldT=e.goldT-dt
+        if e.goldT<=0 and e.goldSum>0 then g.world.message='金萝卜！+'..money(e.goldSum)..' 金币';e.goldSum=0 end
+    end
+    -- 爆炸萝卜潮：原版每 90 秒一个，词缀改成 30 秒
+    if spec.bombs and g.world.explosiveTimer and g.world.explosiveTimer>C.affixFx.bombEvery then g.world.explosiveTimer=C.affixFx.bombEvery end
     if not spec.king and not x.cleared and sold>=spec.target then F.clear(g,'harvest') end
     -- 丰收光环：身边的萝卜自动被拔起
     local aura=e.run:attr('aura')

@@ -22,7 +22,7 @@ local function test(name,fn) fn();count=count+1;print('PASS '..name) end
 local function game()
     local g={testMode=true,started=false,paused=true,profile={data={tutorialDone=true}},modeSaves=0,toasts={},effects={}}
     g.player={node={position={x=0,z=3}},yaw=0}
-    local w={cropQuery=Q.new(),interactions={},rootsDirty=false,blasts=0}
+    local w={cropQuery=Q.new(),interactions={},rootsDirty=false,blasts=0,player=g.player,cooldown=0}
     function w:nearby(x,z,r)
         local list=self.cropQuery:nearby(self.d,x,z,r)
         for _,c in ipairs(self.d:looseNear(self.d.s.zone,x,z,r)) do list[#list+1]=c end
@@ -167,14 +167,15 @@ test('chest weapon: L4+ field crate / prince chest opens the cyclone → popup p
     local run=Flow.state.run;run.level=3;run.cleared=true;Flow.nextLevel(g)
     -- 第 4 关：田间补给箱领取（Supplies.collect → notify('supply')），保底拉满必出
     run.godDry=10;g.d:notify('supply')
-    assert(g.views.page=='endless_drop' and g.paused and Flow.state.dropId=='cyclone' and run:pendingLeft('cyclone',g.adNow)==300)
-    assert(g.endlessStore:run().pending.cyclone==g.adNow+300,'saved right away')
+    local id=Flow.state.dropId;assert(id and C.byId[id].kind=='weapon' and id~='tiller','a chest weapon: '..tostring(id))
+    assert(g.views.page=='endless_drop' and g.paused and run:pendingLeft(id,g.adNow)==300)
+    assert(g.endlessStore:run().pending[id]==g.adNow+300,'saved right away')
     g.d:notify('supply');assert(run.godLevel==4 and #run:pendingList(g.adNow)==1,'one per level')
     -- 先放着 → 回到 HUD；HUD 按钮重新打开弹窗
-    Flow.closeDrop(g);assert(g.views.page=='hud' and not g.paused and Flow.pendingWeapon(g)=='cyclone')
+    Flow.closeDrop(g);assert(g.views.page=='hud' and not g.paused and Flow.pendingWeapon(g)==id)
     g.adNow=g.adNow+120;assert(Flow.offerDrop(g,Flow.pendingWeapon(g)) and g.views.page=='endless_drop')
-    watch(g,'weapon',true,'cyclone');assert(g.adPlacement=='endless_weapon')
-    assert(run.weapons.cyclone==1 and g.d.s.owned.cyclone and g.d.s.tool=='cyclone' and g.views.page=='hud' and Flow.pendingWeapon(g)==nil)
+    watch(g,'weapon',true,id);assert(g.adPlacement=='endless_weapon')
+    assert(run.weapons[id]==1 and g.d.s.owned[id] and g.d.s.tool==id and g.views.page=='hud' and Flow.pendingWeapon(g)==nil)
     -- 过期：王子宝箱开出后 5 分钟没看，回到池子
     local g2=game();Flow.enter(g2,true);Flow.play(g2)
     local r2=Flow.state.run;local level
@@ -184,8 +185,8 @@ test('chest weapon: L4+ field crate / prince chest opens the cyclone → popup p
     local p=Flow.state.prince;r2.godDry=10
     require('Game/EndlessWorld').hit(g2.world,p,1e6,1e6,'test');step(g2,.1)
     assert(p.state=='dead' and r2.princes==1 and g2.views.page=='endless_drop','prince chest can open a weapon')
-    Flow.closeDrop(g2);g2.adNow=g2.adNow+300
-    assert(not Flow.can(g2,'weapon','cyclone') and Flow.pendingWeapon(g2)==nil and not Flow.offerDrop(g2,'cyclone'))
+    local id2=Flow.state.dropId;Flow.closeDrop(g2);g2.adNow=g2.adNow+300
+    assert(not Flow.can(g2,'weapon',id2) and Flow.pendingWeapon(g2)==nil and not Flow.offerDrop(g2,id2))
     -- 第 4 关之前不出
     local g3=game();Flow.enter(g3,true);Flow.play(g3);Flow.state.run.godDry=10;g3.d:notify('supply')
     assert(g3.views.page=='hud' and next(Flow.state.run.pending)==nil)
@@ -201,6 +202,52 @@ test('prince: spawns at 40% on a prince level, killing gives coins; escaping tak
     local p=Flow.state.prince;assert(p and p.kind=='prince' and p.timeLeft==20)
     step(g,1.6+20+2.2);assert(p.state=='escaped' and Flow.state.prince==nil and g.d.s.endless.taken>=0)
     assert(g.views.page=='hud','prince escape is not a failure')
+end)
+
+test('clone king (L20): splits into 2 crownless decoys; killing one gives +5 s; king death pops the rest',function()
+    local g=game();Flow.enter(g,true);Flow.play(g)
+    local run=Flow.state.run;run.level=19;run.cleared=true;Flow.nextLevel(g);step(g,15.1);step(g,1.6)
+    local k=Flow.state.king;assert(k and k.clones)
+    local EW=require('Game/EndlessWorld')
+    EW.hit(g.world,k,k.maxHp*.55,999,'test');step(g,.1)
+    assert(#Flow.state.decoys==2 and Flow.decoysAlive()==2,'two decoys')
+    assert(#EW.bosses()==3,'decoys are targets too')
+    local hp=k.hp;step(g,1);assert(k.hp>hp,'true king heals while decoys live')
+    local t=k.timeLeft;EW.hit(g.world,Flow.state.decoys[1],1e6,1e6,'test');step(g,.1)
+    assert(Flow.decoysAlive()==1 and k.timeLeft>t+4,'+5 s per decoy')
+    -- 存档往返带着剩下的分身
+    Flow.exit(g);assert(Flow.enter(g,false));assert(Flow.decoysAlive()==1,'decoy restored')
+    EW.hit(g.world,Flow.state.king,1e6,1e6,'test');step(g,.1)
+    assert(g.views.page=='endless_chest' and Flow.decoysAlive()==0,'decoys gone with the king')
+end)
+
+test('berserk king (L25): bombs chase the player, blast the king ×3 and stun the player; finish → home keeps no run',function()
+    local g=game();Flow.enter(g,true);Flow.play(g)
+    local run=Flow.state.run;run.level=24;run.cleared=true;Flow.nextLevel(g);step(g,15.1);step(g,1.6)
+    local k=Flow.state.king;assert(k and k.berserks)
+    step(g,12.1);assert(#Flow.state.bombs==2,'summoned 2 bombs')
+    -- 把王引到玩家身边，炸弹贴脸引爆：王挨 ×3，玩家晕
+    local p=g.player.node.position;k.x,k.z=p.x,p.z+.5
+    local hp=k.hp;for _,b in ipairs(Flow.state.bombs) do b.x,b.z=p.x,p.z+.3;b.t=1 end
+    step(g,.1);assert(#Flow.state.bombs==0 and k.hp<hp-60,'bombs hit the king ×3 ('..(hp-k.hp)..')')
+    assert(Flow.state.stunT>1 and g.world.cooldown>=1,'player stunned')
+    step(g,1.6);assert(Flow.state.stunT==0)
+    Flow.finish(g);Flow.exit(g)
+    assert(g.endlessStore:run()==nil and Flow.info(g).run==nil,'finished run is not saved back on exit')
+end)
+
+test('bomb-wave affix: explosive carrots every 30 s and stun; stone field: blasts break stones',function()
+    local g=game();Flow.enter(g,true);Flow.play(g)
+    local run=Flow.state.run;local level
+    for l=6,60 do local s=C.level(l,run.seed);if s.bombs and s.stones then level=l;break end end
+    if not level then for l=6,200 do local s=C.level(l,run.seed);if s.bombs then level=l;break end end end
+    run.level=level-1;run.cleared=true;Flow.nextLevel(g)
+    g.world.explosiveTimer=90;step(g,.1);assert(g.world.explosiveTimer<=30,'timer capped at 30 s')
+    local p=g.player.node.position
+    g.world:blast(p.x,p.z+1,3.5,12);assert(Flow.state.stunT>1,'explosive carrot stuns with the affix')
+    if g.d.spec.stones then
+        local s=g.d.stoneList[1];g.world:blast(s.x,s.z,1,20);assert(g.d.broken[s.id],'blast breaks a stone')
+    end
 end)
 
 print(count..' endless flow scenarios passed')

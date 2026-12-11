@@ -40,15 +40,59 @@ function E.create(spec,run,settings)
     s.endless={version=1,level=spec.level,seed=spec.seed,eaten=0,taken=0,harvested=0,earned=0,elapsed=0}
     s.supplies=nil;d.supplyLayouts=nil;d.supplyAnchors=nil;Supplies.init(d)
     d.spec=spec;d.run=run;d.pending={};d.traitCache={}
+    d:plantAffixes()
     if run then run:applyTo(d) end
     return d
+end
+-- 词缀：石头田（石头占格，状态记 3：不渲染、拔不动；爆炸炸碎）、金萝卜田（金萝卜格子列表，表现层画金光）
+function E:plantAffixes()
+    local spec=self.spec;local f=self.s.zones[2]
+    self.stoneSet={};self.stoneList={};self.broken={};self.goldSet={};self.goldList={}
+    if not spec.stones and not spec.gold then return end
+    local anchors=self.supplyAnchors and self.supplyAnchors[2] or {}
+    for id=1,spec.carrots do
+        if spec.stones and C.isStone(spec,id) and not anchors[id] then
+            local x,z=self:position(2,id)
+            self.stoneSet[id]=true;self.stoneList[#self.stoneList+1]={id=id,x=x,z=z};f.states[key(id)]=3
+        elseif spec.gold and C.isGold(spec,id) then
+            local x,z=self:position(2,id)
+            self.goldSet[id]=true;self.goldList[#self.goldList+1]={id=id,x=x,z=z}
+        end
+    end
+    self.rootRevision=(self.rootRevision or 0)+1
+end
+function E:isStone(id) return self.stoneSet[id]==true end
+function E:stoneLeft(id) return self.stoneSet[id]==true and not self.broken[id] end
+-- 爆炸炸碎石头（拔力 ≥ 8 才算爆炸；丰收光环之类的小拔力不算）。返回炸碎的块数。
+function E:breakStones(x,z,radius,power)
+    if not self.spec.stones or power<8 then return 0 end
+    local n=0;local r2=radius*radius
+    for _,s in ipairs(self.stoneList) do
+        if not self.broken[s.id] and (s.x-x)^2+(s.z-z)^2<=r2 then
+            self.broken[s.id]=true;n=n+1
+            local coins=self:unitPrice()*C.affixFx.stonePay;self.s.coins=self.s.coins+coins
+            local e=self.s.endless;e.earned=e.earned+coins;e.stones=(e.stones or 0)+1
+        end
+    end
+    if n>0 then self.stoneRevision=(self.stoneRevision or 0)+1;self.s.dirty=true end
+    return n
+end
+-- 每根萝卜的金币倍数（金萝卜 ×10、长萝卜田的长萝卜 ×2）
+function E:payMul(z,id)
+    if z~=2 then return 1 end
+    local spec=self.spec
+    if spec.gold and self.goldSet[id] then return C.affixFx.goldPay end
+    if spec.long and select(2,self:carrotTrait(z,id))==3 then return C.affixFx.longPay end
+    return 1
 end
 -- 关卡存档里的田地状态还原（萝卜状态、累计伤害、补给箱、已售、金币）
 function E:stage()
     self:flush()
-    local f=self.s.zones[2]
-    return {level=self.spec.level,states=copy(f.states),damage=copy(f.damage),sold=f.sold,coins=self.s.coins,
-        supplies=copy(self.s.supplies),endless=copy(self.s.endless),tool=self.s.tool}
+    local f=self.s.zones[2];local states={}
+    for k,v in pairs(f.states) do if not self.stoneSet[tonumber(k)] then states[k]=v end end
+    local broken={};for id in pairs(self.broken) do broken[#broken+1]=id end
+    return {level=self.spec.level,states=states,damage=copy(f.damage),sold=f.sold,coins=self.s.coins,
+        supplies=copy(self.s.supplies),endless=copy(self.s.endless),tool=self.s.tool,broken=broken}
 end
 function E:restore(t)
     if type(t)~='table' or t.level~=self.spec.level then return false end
@@ -68,6 +112,9 @@ function E:restore(t)
         for k,v in pairs(t.endless) do if type(v)=='number' or type(v)=='boolean' then self.s.endless[k]=v end end
     end
     if t.tool and self.s.owned[t.tool] then self.s.tool=t.tool end
+    for _,id in ipairs(type(t.broken)=='table' and t.broken or {}) do
+        if type(id)=='number' and self.stoneSet[id] then self.broken[id]=true end
+    end
     self.looseIndex=nil;self.rootRevision=(self.rootRevision or 0)+1
     return true
 end
@@ -94,8 +141,9 @@ function E:collect(z,id)
     if self:state(z,id)~=1 then return false end
     self:setState(z,id,3);self.s.zones[z].loose[key(id)]=nil
     local f=self.s.zones[z];f.sold=f.sold+1;self.s.totalSold=self.s.totalSold+1
-    local coins=self:unitPrice();self.s.coins=self.s.coins+coins
+    local mul=self:payMul(z,id);local coins=self:unitPrice()*mul;self.s.coins=self.s.coins+coins
     local e=self.s.endless;e.harvested=e.harvested+1;e.earned=e.earned+coins
+    if mul>=C.affixFx.goldPay then e.gold=(e.gold or 0)+1;if self.onGold then self.onGold(coins) end end
     self:notify('sell')
     return true
 end
@@ -125,9 +173,31 @@ function E:progress()
 end
 function E:remaining()
     local f=self.s.zones[2];local e=self.s.endless
-    return self.spec.carrots-f.sold-e.eaten-e.taken
+    return self.spec.carrots-f.sold-e.eaten-e.taken-#self.stoneList
 end
-function E:fieldValue() return self.spec.carrots*self:unitPrice() end
+function E:fieldValue() return (self.spec.carrots-#self.stoneList)*self:unitPrice() end
+-- 萝卜疯长（混合萝卜王）：把 (x,z) 周围 radius 内已经没了的格子长回萝卜，最多 count 根；返回长回的根数
+function E:regrow(x,z,radius,count)
+    local def=self.zoneDefs[2];local cols=math.ceil(math.sqrt(def.carrot_count*1.3));local sp=.38
+    local c0=math.floor(x/sp+(cols-1)/2+.5);local r0=math.floor((z-5)/sp+.5);local span=math.ceil(radius/sp)
+    local f=self.s.zones[2];local n=0
+    for dr=-span,span do
+        for dc=-span,span do
+            if n>=count then return n end
+            local col,row=c0+dc,r0+dr
+            if col>=0 and col<cols and row>=0 then
+                local id=row*cols+col+1
+                if id>=1 and id<=def.carrot_count and not self.stoneSet[id] and f.states[key(id)]==3 and not f.loose[key(id)] then
+                    local px,pz=self:position(2,id)
+                    if (px-x)^2+(pz-z)^2<=radius*radius then
+                        self:setState(2,id,0);f.damage[key(id)]=nil;n=n+1
+                    end
+                end
+            end
+        end
+    end
+    return n
+end
 -- 田间补给箱领取（Supplies.collect 里 notify('supply')）：交给无尽流程掷宝箱神器（EndlessFlow.install 设 onCrate）
 function E:notify(event,value)
     D.notify(self,event,value)
