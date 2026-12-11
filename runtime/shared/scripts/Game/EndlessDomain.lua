@@ -128,6 +128,11 @@ function E:remaining()
     return self.spec.carrots-f.sold-e.eaten-e.taken
 end
 function E:fieldValue() return self.spec.carrots*self:unitPrice() end
+-- 田间补给箱领取（Supplies.collect 里 notify('supply')）：交给无尽流程掷宝箱神器（EndlessFlow.install 设 onCrate）
+function E:notify(event,value)
+    D.notify(self,event,value)
+    if event=='supply' and self.onCrate then self.onCrate() end
+end
 -- 无尽农场不走模式存档；返回 true 只为让原版逻辑里的校验分支照常通过
 function E:validate() return true end
 return E

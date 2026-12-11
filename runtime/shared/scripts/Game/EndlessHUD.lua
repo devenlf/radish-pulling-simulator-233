@@ -1,5 +1,5 @@
 -- 无尽模式的 HUD：沿用原版 MobileHUD（摇杆、拔取键、跳跃、冲刺、金币等），在挂点上替换 / 追加：
---   shortcuts   右上快捷键：下一关（过关后出现）、升级（打开整备面板）、暂停
+--   shortcuts   右上快捷键：下一关（过关后出现）、升级（打开整备面板；有待解锁神器时显示「神器 m:ss」）、暂停
 --   toolList    底部工具栏：草叉 / 榴弹器 / 两把神器（按拥有情况）
 --   make        萝卜王血条面板、命中数字
 --   frame/tick  每帧 / 15 Hz 刷新（tick 在原版 HUD 文本刷新之后，覆盖关卡进度与目标文字）
@@ -17,7 +17,12 @@ function H.shortcuts(v,header)
     v.endlessNext=F.button('下一关',function() v:open('endless_panel') end,
         {id='endless_next',skin='green',width=(header.button+18)*u,height=44*u,fontSize=14*u,paddingHorizontal=0})
     v.endlessNext:SetVisible(g.d.s.endless and g.d.s.endless.cleared==true)
-    v.upgradeButton=F.button('升级',function() v:open('endless_panel') end,
+    -- 有宝箱开出、还没解锁的神器时这个按钮变成「神器 m:ss」，点开解锁弹窗（同海草塔 HUD 倒计时按钮）
+    v.endlessUpgradeText='升级'
+    v.upgradeButton=F.button('升级',function()
+        local Flow=flow();local id=Flow.pendingWeapon(g)
+        if not (id and Flow.offerDrop(g,id)) then v:open('endless_panel') end
+    end,
         {id='open_upgrade',skin='cream',width=(header.button+18)*u,height=44*u,fontSize=14*u,paddingHorizontal=0})
     return {v.endlessNext,v.upgradeButton,
         F.button('Ⅱ',function() v:open('pause') end,{skin='cream',width=44*u,height=44*u,fontSize=18*u,paddingHorizontal=0})}
@@ -89,7 +94,12 @@ function H.tick(v,a)
     end
     v.taskLabel:SetText(text);v.captureGoalLabel:SetVisible(false)
     if v.endlessNext then v.endlessNext:SetVisible(x.cleared==true) end
-    if v.upgradeButton then v.upgradeButton:SetText(run.tickets>0 and ('升级 券×'..run.tickets) or '升级') end
+    if v.upgradeButton then
+        local pending=Flow.pendingWeapon(g)
+        local label=pending and ('神器 '..require('Game/EndlessViews').clock(run:pendingLeft(pending,Flow.now(g))))
+            or run.tickets>0 and ('升级 券×'..run.tickets) or '升级'
+        if v.endlessUpgradeText~=label then v.endlessUpgradeText=label;v.upgradeButton:SetText(label) end
+    end
     local show=boss~=nil and boss.state~='dead' and boss.state~='escaped'
     v.endlessKingPanel:SetVisible(show)
     if show then

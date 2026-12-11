@@ -1,6 +1,6 @@
 -- 无尽模式「萝卜王来了」纯逻辑（runtime/shared/scripts/Game/Endless*.lua，233 版与 TapTap 版共用）。
 -- 由 tools/port/patched_specs.py 在 .cache/patched-src 下运行；也可在 Maker 工程根目录直接 lua5.4 运行。
--- 覆盖：关卡数值曲线、王关 / 王子、整备面板价格与免费券、补给链、Boss 宝箱、拽回限制、
+-- 覆盖：关卡数值曲线、王关 / 王子、整备面板价格与免费券、工具补给（一次视频直达旋耕）、宝箱神器（保底 / 5 分钟 / 存档）、拽回限制、
 -- 萝卜王的计时 / 吃萝卜回血 / 僵直加伤 / 铁甲 / 钻地无敌 / 钻地逃跑仍可打 / 拽回、
 -- 无尽田拔出即入账、萝卜王吃掉不计进度、关卡存档往返、整局存档往返与篡改拒绝、备份恢复。
 package.path='scripts/?.lua;'..package.path
@@ -66,19 +66,55 @@ test('panel prices: each item ×1.5 per level, weapons 150/225/340/505/760; tick
     local no=r:buy('power',10);assert(not no,'not enough coins')
 end)
 
-test('supply chain: launcher for 240 coins or video, then tiller by video only; boss chest gives missing weapon',function()
+test('supply (= 海草塔火种补给): one video from any step gives the tiller (+launcher); coins only buy the launcher',function()
+    -- 第 1 步就看视频：旋耕 + 榴弹器一起给，补给领完
     local r=Run.new(3)
-    assert(r:nextSupply().tool=='launcher')
-    local ok,coins=r:buySupply(239);assert(not ok and coins==239)
-    ok,coins=r:buySupply(300);assert(ok and coins==60 and r.owned.launcher and r:nextSupply().weapon=='tiller')
-    local no,_,why=r:buySupply(1e6);assert(not no and why:find('视频'))
-    local reward=r:bossReward();assert(reward.kind=='weapon' and reward.id=='tiller' and r.weapons.tiller==1)
-    assert(r:nextSupply()==nil,'tiller from chest also completes the supply step')
-    reward=r:bossReward();assert(reward.id=='cyclone' and r.weapons.cyclone==1)
-    reward=r:bossReward();assert(reward.kind=='upgrade' and r.weapons.tiller+r.weapons.cyclone==3)
-    assert(r:bossDouble('cyclone'))
+    assert(r:nextSupply().tool=='launcher' and r:supplyGoal().weapon=='tiller')
+    local def=r:grantSupply();assert(def.weapon=='tiller' and r.weapons.tiller==1 and r.owned.launcher)
+    assert(r:supplyGoal()==nil and r:nextSupply()==nil and r.supplyTier==#C.supply+1 and r:grantSupply()==nil)
+    -- 先花金币买榴弹器（视频不可用时的兜底），之后再看视频拿旋耕
+    local r2=Run.new(4)
+    local ok,coins=r2:buySupply(239);assert(not ok and coins==239)
+    ok,coins=r2:buySupply(300);assert(ok and coins==60 and r2.owned.launcher and r2.supplyTier==2 and r2:supplyGoal().weapon=='tiller')
+    local no,_,why=r2:buySupply(1e6);assert(not no and why:find('视频'))
+    assert(r2:grantSupply().weapon=='tiller' and r2.supplyTier==#C.supply+1)
+    -- 存档往返后补给步数仍合法（1.0.27 视频领旋耕后会写成 4，读不回来）
+    assert(Run.fromSnapshot(r2:snapshot()).supplyTier==#C.supply+1)
+    local legacy=r2:snapshot();legacy.supplyTier=#C.supply+2
+    local fixed=Run.fromSnapshot(legacy);assert(fixed and fixed.supplyTier==#C.supply+1 and fixed.weapons.tiller==1,'1.0.27 save with tier 4 loads')
+    local bad=r2:snapshot();bad.supplyTier=#C.supply+3;assert(Run.fromSnapshot(bad)==nil)
+    -- 1.0.27 的 Boss 宝箱先送了旋耕：读档时补给视为领完
+    local old=Run.new(5):snapshot();old.weapons={tiller=2};old.supplyTier=1
+    local o=Run.fromSnapshot(old);assert(o.supplyTier==#C.supply+1 and o.owned.launcher)
     local d={s={levels={},owned={hands=true,fork=true},tool='launcher'}}
-    r:applyTo(d);assert(d.s.owned.launcher and d.s.owned.tiller and d.s.owned.cyclone and d.s.tool=='launcher')
+    r:applyTo(d);assert(d.s.owned.launcher and d.s.owned.tiller and not d.s.owned.cyclone and d.s.tool=='launcher')
+end)
+
+test('chest weapons (= 海草塔宝箱神装): from L4, pity grows, one per level, 5-minute offer, video unlocks',function()
+    local r=Run.new(8);local t=1000
+    assert(r:entry('cyclone').locked:find('第 4 关'),'cyclone row explains where it comes from')
+    assert(r:rollDrop(3,0,0,t)==nil and r.godDry==0,'no drop before L4, no pity either')
+    assert(r:rollDrop(4,.5,0,t)==nil and r.godDry==1,'12% miss → pity 1')
+    assert(near(C.dropChance(1),.27) and near(C.dropChance(10),1))
+    assert(r:rollDrop(4,.2,0,t)=='cyclone' and r.godDry==0 and r.godLevel==4,'27% hit')
+    assert(r:pendingLeft('cyclone',t)==300 and r:entry('cyclone').pending and r:entry('cyclone').locked:find('看视频'))
+    assert(r:rollDrop(4,0,0,t)==nil,'already pending / one per level')
+    assert(r:pendingLeft('cyclone',t+299)==1 and #r:pendingList(t+299)==1)
+    -- 过期回到掉落池，之后的关卡还能再开出
+    assert(#r:pendingList(t+300)==0 and r:unlockPending('cyclone',t+300)==false and r.pending.cyclone==nil)
+    assert(r:rollDrop(5,0,0,t+400)=='cyclone')
+    -- 存档往返：剩余时间保留；伪造的远期最多 5 分钟；过期的丢掉
+    local snap=r:snapshot();local back=Run.fromSnapshot(snap,t+460)
+    assert(back.pending.cyclone==t+700 and back.godLevel==5 and back.godDry==0)
+    snap.pending.cyclone=t+99999;assert(Run.fromSnapshot(snap,t+460).pending.cyclone==t+760,'forged deadline capped')
+    assert(Run.fromSnapshot(snap,t+1e6).pending.cyclone==nil,'expired offer dropped on load')
+    local tampered=r:snapshot();tampered.pending={tiller=t+10};assert(Run.fromSnapshot(tampered,t)==nil,'tiller is never a chest weapon')
+    -- 看完视频：永久解锁 Lv1，不再进掉落池
+    assert(r:unlockPending('cyclone',t+410) and r.weapons.cyclone==1 and r.pending.cyclone==nil)
+    assert(#r:dropPool()==0 and r:rollDrop(9,0,0,t+500)==nil and not r:entry('cyclone').locked)
+    -- 1.0.27 的存档没有这些字段
+    local legacy=Run.new(2):snapshot();legacy.pending=nil;legacy.godDry=nil;legacy.godLevel=nil
+    local l=Run.fromSnapshot(legacy);assert(l and l.godDry==0 and l.godLevel==0 and next(l.pending)==nil)
 end)
 
 test('free ticket once per level by video; revive once per king, five per run',function()

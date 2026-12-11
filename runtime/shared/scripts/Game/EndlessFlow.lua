@@ -54,6 +54,7 @@ function F.install(g,stage)
     local e=F.state;local run=e.run
     e.spec=run:spec();e.king=nil;e.prince=nil;e.failed=false;e.saveT=0;e.auraT=0
     local d=E.create(e.spec,run,e.settings)
+    d.onCrate=function() F.crateOpened(g) end
     if stage and not d:restore(stage) then stage=nil end
     local x=d.s.endless
     if stage and type(stage.king)=='table' and e.spec.king then e.king=K.restore(e.spec.king,stage.king,F.bossOpts(d,'king')) end
@@ -159,6 +160,7 @@ function F.handle(g,boss,ev)
         end
     end
 end
+-- 打倒萝卜王：赏金 + 1 张免费升级券（同海草塔 Boss 通关给免费升级；神器只从宝箱开出 / 工具补给领取）
 function F.kingDown(g,boss)
     local e=F.state;local d=g.d;local run=e.run
     local bounty=d:fieldValue()*C.bossBounty
@@ -166,9 +168,7 @@ function F.kingDown(g,boss)
     if fast then bounty=bounty*(1+C.fastKillBonus) end
     d.s.coins=d.s.coins+bounty
     run.kingsKilled=run.kingsKilled+1;run.tickets=run.tickets+1
-    e.chest=run:bossReward();e.chest.bounty=bounty;e.chest.fast=fast;e.chest.name=boss.name
-    if e.chest.kind=='coins' then d.s.coins=d.s.coins+bounty*.5 end
-    run:applyTo(d);if g.world then g.world:setTool() end
+    e.chest={bounty=bounty,fast=fast,name=boss.name}
     F.clear(g,'king')
     g.views:open('endless_chest')
 end
@@ -177,8 +177,54 @@ function F.princeDown(g,boss)
     local bounty=d:fieldValue()*C.princeBounty;d.s.coins=d.s.coins+bounty;run.princes=run.princes+1
     local ticket=math.random()<C.princeTicketChance
     if ticket then run.tickets=run.tickets+1 end
-    g.views:rewardEffect('gear',{title='打倒萝卜王子！',name='+'..money(bounty)..' 金币',detail=ticket and '另得 1 张免费升级券' or '宝箱里只有金币'})
-    e.prince=nil;g:save()
+    e.prince=nil
+    -- 王子宝箱也算一个宝箱：第 4 关起可能开出神器
+    local id=F.rollDrop(g)
+    g:save()
+    if id then
+        g.views:toast('打倒萝卜王子！+'..money(bounty)..' 金币'..(ticket and ' · 另得 1 张免费升级券' or ''))
+        F.offerDrop(g,id)
+    else
+        g.views:rewardEffect('gear',{title='打倒萝卜王子！',name='+'..money(bounty)..' 金币',detail=ticket and '另得 1 张免费升级券' or '宝箱里只有金币'})
+    end
+end
+
+-- ---------------------------------------------------------------- 宝箱神器（同海草塔宝箱神装）
+function F.now(g)
+    local a=g.ads;return math.floor(a and a.now and a.now() or os.time())
+end
+function F.rollDrop(g)
+    local run=F.state.run
+    return run:rollDrop(run.level,math.random(),math.random(),F.now(g))
+end
+-- 田间补给箱领取后（EndlessDomain:notify → onCrate）
+function F.crateOpened(g)
+    local e=F.state;if not e or not g.d.s.endless then return nil end
+    local id=F.rollDrop(g)
+    if id then g:save();F.offerDrop(g,id) end
+    return id
+end
+-- 弹出「宝箱开出神器」：暂停本关（页面不是 hud 即暂停），关掉回原页面
+function F.offerDrop(g,id)
+    local e=F.state;if not e or not id or e.run:pendingLeft(id,F.now(g))<=0 then return false end
+    if g.ads and g.ads.busy then return false end
+    local page=g.views.page
+    if page~='endless_drop' then e.dropBack=page=='endless_panel' and 'endless_panel' or 'hud' end
+    e.dropId=id
+    if g.cancelHarvest then g:cancelHarvest() end
+    g.views:open('endless_drop')
+    return true
+end
+function F.closeDrop(g)
+    local e=F.state;if not e then return end
+    if g.ads and g.ads.busy then return end
+    e.dropId=nil
+    g.views:open(e.dropBack or 'hud')
+end
+-- 最先过期的一把待解锁神器（HUD「神器」按钮）
+function F.pendingWeapon(g)
+    local e=F.state;if not e then return nil end
+    return e.run:pendingList(F.now(g))[1]
 end
 
 -- ---------------------------------------------------------------- 过关
@@ -280,10 +326,10 @@ function F.buySupply(g)
     if not ok then g.views:toast(info);return false end
     d.s.coins=coins;F.equipSupply(g,info);return true
 end
-function F.equipSupply(g,def)
+function F.equipSupply(g,def,title)
     local e=F.state;local d=g.d
-    e.run:applyTo(d);d.s.tool=def.tool or def.weapon;g.world:setTool();g:save()
-    g.views:rewardEffect('gear',{title='装备到手！',name=def.name,detail='已拿在手上 · 底部工具栏可切换'})
+    e.run:applyTo(d);d.s.tool=def.weapon or def.tool;g.world:setTool();g:save()
+    g.views:rewardEffect('gear',{title=title or '装备到手！',name=def.name,detail='已拿在手上 · 底部工具栏可切换'})
 end
 -- 结算本局：记最高纪录、清掉这一局
 function F.finish(g)
@@ -302,24 +348,38 @@ function F.restart(g)
 end
 
 -- ---------------------------------------------------------------- 激励视频（沿用原版 RewardAds 的播放与超时）
-F.placement='classic_coins' -- 已登记的广告位，不新增
+-- 四个视频位与烧草（大海捞针）无尽海草塔一一对应：工具补给 = 火种补给、神器解锁 = 宝箱神装、每关免费券、拽回 = 续时。
+-- 广告位已在 GameAlgo 登记（MonitoringConfig.placements，2026-12-11），报表里与经典 / 爆爽分开统计。
+-- 没有每日次数上限；同一时间只播一条；只有完整看完才发奖。233 / 虎扑开了免广告卡时宿主直接回“看完”。
+F.PLACEMENTS={supply='endless_supply',weapon='endless_weapon',ticket='endless_ticket',revive='endless_revive'}
 function F.supported(g)
     local a=g.ads;return a~=nil and (a.supported==nil or a:supported())
 end
--- kind: supply（工具补给第 3 阶）/ ticket（每关 1 张免费券）/ revive（拽回萝卜王）/ chest（Boss 宝箱直升一级）
-function F.can(g,kind)
-    local e=F.state;if not e or not F.supported(g) or g.ads.busy then return false end
+-- 视频刚刚当场拉不起来（无填充 / 宿主拒绝）：C.adDownSeconds 秒内按不可用处理，补给卡露出金币兜底
+function F.adDown(g)
+    local e=F.state;return e~=nil and (e.adDownUntil or 0)>F.now(g)
+end
+function F.videoUp(g) return F.supported(g) and not F.adDown(g) end
+-- kind: supply（工具补给）/ weapon（宝箱神器解锁，arg=神器 id）/ ticket（每关 1 张免费券）/ revive（拽回萝卜王）
+function F.can(g,kind,arg)
+    local e=F.state;if not e or not F.videoUp(g) or g.ads.busy then return false end
     local run=e.run
-    if kind=='supply' then return run:nextSupply()~=nil end
+    if kind=='supply' then return run:supplyGoal()~=nil end
+    if kind=='weapon' then return arg~=nil and run:pendingLeft(arg,F.now(g))>0 end
     if kind=='ticket' then return run:canClaimTicket() end
     if kind=='revive' then return e.failed and run:canRevive() end
-    if kind=='chest' then return e.chest~=nil and e.chest.kind=='weapon' and not e.chest.doubled end
     return false
 end
-function F.grant(g,kind)
+function F.grant(g,kind,arg)
     local e=F.state;local run=e.run;local d=g.d;local v=g.views
     if kind=='supply' then
         local def=run:grantSupply();if def then F.equipSupply(g,def) end
+    elseif kind=='weapon' then
+        if run:unlockPending(arg,F.now(g)) then
+            local def=C.byId[arg]
+            if v.page=='endless_drop' then e.dropId=nil;v:open(e.dropBack or 'hud') end
+            F.equipSupply(g,{weapon=arg,name=def.name},'神器永久解锁！')
+        end
     elseif kind=='ticket' then
         run:claimTicket();v:toast('获得 1 张免费升级券');g:save()
     elseif kind=='revive' then
@@ -329,26 +389,27 @@ function F.grant(g,kind)
             e.failed=false;if g.world.endlessFx then g.world.endlessFx:spawned(e.king) end
             g:save();v:open('hud');v:toast('拽回来了！'..C.reviveSeconds..' 秒内打倒它！')
         end
-    elseif kind=='chest' then
-        if run:bossDouble(e.chest.id) then e.chest.doubled=true;run:applyTo(d);g.world:setTool();g:save();v:toast(C.byId[e.chest.id].name..' 直升 Lv'..run.weapons[e.chest.id]) end
     end
 end
-function F.watch(g,kind)
-    if not F.can(g,kind) then return false end
+function F.watch(g,kind,arg)
+    if not F.can(g,kind,arg) then return false end
     local a=g.ads;local d=g.d;local e=F.state
     local job={deadline=a.now()+(a.luaDeadline or 180),done=false,wasPaused=g.paused,domain=d};a.job=job;a.busy=true
     if g.cancelHarvest then g:cancelHarvest() end
     g.paused=true;a.status='正在请求激励视频…';a.revision=a.revision+1
-    local fired=false
+    local fired,returned,started=false,false,a.now()
     local function finish(result)
         if job.done or a.job~=job then return end
         job.done=true;a.job=nil;a.busy=false
         local same=g.d==d and F.state==e
         if same then g.paused=job.wasPaused end
-        if type(result)=='table' and result.success==true and a.now()<job.deadline and same and F.can(g,kind) then
-            a.status='奖励已到手';F.grant(g,kind)
+        if type(result)=='table' and result.success==true and a.now()<job.deadline and same and F.can(g,kind,arg) then
+            a.status='奖励已到手';F.grant(g,kind,arg)
             if g.monitor then pcall(g.monitor.rewardGranted,g.monitor,d,false,nil) end
         else
+            -- 当场失败（宿主拒绝 / 没有填充，1 秒内就回来了）≠ 玩家中途关掉：按视频不可用处理一段时间（同海草塔）
+            local dismissed=type(result)=='table' and result.msg=='dismissed'
+            if same and not dismissed and (not returned or a.now()-started<=1) then e.adDownUntil=F.now(g)+C.adDownSeconds end
             local fail=require('Game/RewardAds').failText
             a.status=fail and fail(result,'奖励未发放，可稍后再试') or '激励视频未完成或暂不可用，可稍后再试'
             if same and g.views then g.views:toast(a.status) end
@@ -357,16 +418,9 @@ function F.watch(g,kind)
         if same and g.views and g.views.page~='hud' then g.views:render() end
     end
     job.finish=finish
-    local ok,accepted=pcall(a.show,function(result) fired=true;finish(result) end,F.placement)
+    local ok,accepted=pcall(a.show,function(result) fired=true;finish(result) end,F.PLACEMENTS[kind])
+    returned=true
     if (not ok or accepted==false) and not fired then finish({success=false}) end
     return true
-end
--- 广告不可用时的金币拽回（TapTap 无填充 / 宿主不支持）
-function F.revivePrice(g) return C.round(g.d:fieldValue()*.75) end
-function F.reviveWithCoins(g)
-    local e=F.state;if not e or not e.failed or not e.run:canRevive() then return false end
-    local price=F.revivePrice(g)
-    if g.d.s.coins<price then g.views:toast('金币不足');return false end
-    g.d.s.coins=g.d.s.coins-price;F.grant(g,'revive');return true
 end
 return F

@@ -109,12 +109,18 @@ C.items={
     {id='double_jump',kind='branch',group='属性',name='二段跳冲击',base=60},
 }
 C.byId={};for _,item in ipairs(C.items) do C.byId[item.id]=item end
--- 工具补给：草叉起步 → 榴弹器（金币或视频）→ 旋耕收割机（只能视频）
+-- 工具补给（同烧草海草塔的火种补给）：草叉起步；看 1 次视频直接拿到旋耕收割机（没买过的榴弹器一起给）；
+-- 视频不可用（宿主不支持 / 刚刚拉不起来）时才露出 240 金币买榴弹器过渡。
 C.supply={
     {tier=2,tool='launcher',name='榴弹器',icon='launcher',coins=240},
     {tier=3,weapon='tiller',name='旋耕收割机',icon='fork'},
 }
+C.adDownSeconds=60          -- 视频当场拉不起来后，这么多秒内按「视频不可用」处理（同海草塔 AD_DOWN_SEC）
 C.weaponOrder={'tiller','cyclone'}
+-- 宝箱神器（同海草塔宝箱神装）：第 4 关起田间补给箱 / 萝卜王子宝箱可能开出，每关最多 1 把；
+-- 没开出就累计保底；开出后保留 5 分钟，期间看视频永久解锁，过期回到掉落池。旋耕收割机只走工具补给。
+C.drop={minLevel=4,base=.12,step=.15,offerSeconds=300,weapons={'cyclone'}}
+function C.dropChance(dry) return math.min(1,C.drop.base+math.max(0,math.floor(dry))*C.drop.step) end
 C.weapons={
     tiller={tick=.1,cap=48,power=function(lv) return 6+2*(lv-1) end,width=function(lv) return 1.6+.24*(lv-1) end,
         length=function(lv) return 2.4+.3*(lv-1) end,offset=1},

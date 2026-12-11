@@ -196,4 +196,18 @@ function L.defaultCenter(id,w,h)
       ['saved,actions,bottom}}', "saved,actions,require('Game/EndlessViews').menuRow(v),bottom}}"],
     ],
   },
+  // ---------------------------------------------------------------- 5. 无尽模式的 4 个视频广告位（2026-12-11 在 GameAlgo 登记）
+  // 与烧草（大海捞针）海草塔的 4 个视频位一一对应；EndlessFlow.PLACEMENTS 按入口传 key。TapTap 报表按 ID 分开统计，
+  // 233 的百度统计 shim 按这张表反查名字（radish-233.mjs 只改了地址和密钥两行，不碰这里）。
+  {
+    file: 'Game/MonitoringConfig.lua',
+    edits: [
+      ['        boom_supply="gap_c4deaf9308444c5fa5520196d2e90926",\n',
+        '        boom_supply="gap_c4deaf9308444c5fa5520196d2e90926",\n' +
+        '        endless_supply="gap_a815066a480e46c7a7f37a62bcead1c8", -- 萝卜王·工具补给\n' +
+        '        endless_weapon="gap_6babbf7851564f8aaa7fb51891731d55", -- 萝卜王·神器解锁\n' +
+        '        endless_ticket="gap_2b70b21667f14264a50efb983a59e3b4", -- 萝卜王·免费升级\n' +
+        '        endless_revive="gap_c1b342a766454a9f84566d87c276e454", -- 萝卜王·拽回\n'],
+    ],
+  },
 ]

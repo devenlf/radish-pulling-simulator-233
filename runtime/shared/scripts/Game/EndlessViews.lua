@@ -1,8 +1,11 @@
 -- 无尽模式的页面（沿用原版 Views:frame 与 FarmUI 样式）：
---   endless_panel  整备面板（开始 / 下一关、免费券、工具补给、工具 / 神器 / 属性升级）
---   endless_fail   萝卜王逃走了（看视频拽回 / 金币拽回 / 结算）
---   endless_chest  打倒萝卜王（赏金、Boss 宝箱神器、看视频直升一级）
+--   endless_panel  整备面板（开始 / 下一关、免费券、待解锁神器、工具补给、工具 / 神器 / 属性升级）
+--   endless_drop   宝箱开出神器（5 分钟内看视频永久解锁 / 先放着）
+--   endless_fail   萝卜王逃走了（看视频拽回 / 结算）
+--   endless_chest  打倒萝卜王（赏金、免费券）
 --   endless_result 本局结算
+-- 视频位与烧草（大海捞针）无尽海草塔一致：工具补给、宝箱神器、每关免费券、拽回；没有金币拽回，
+-- 金币买榴弹器只在视频不可用时出现。
 --   pause          无尽局的暂停页（替换原版暂停页）
 --   menuRow        主页上的「无尽模式」一行
 local UI=require('urhox-libs/UI')
@@ -34,21 +37,43 @@ function M.menuRow(v)
 end
 
 -- ---------------------------------------------------------------- 整备面板
+local function clock(sec) sec=math.max(0,math.floor(sec));return string.format('%d:%02d',math.floor(sec/60),sec%60) end
+M.clock=clock
+-- 工具补给（同海草塔火种补给）：看 1 次视频直接拿旋耕收割机；视频不可用时才露出金币买榴弹器
 local function supplyCard(v)
     local g=v.g;local u=F.unit();local Flow=flow();local run=Flow.state.run
-    local def=run:nextSupply();if not def then return nil end
+    local goal=run:supplyGoal();if not goal then return nil end
+    local step=run:nextSupply();local up=Flow.videoUp(g)
     local buttons={}
-    if def.coins then
-        buttons[#buttons+1]=F.button('购买 · '..def.coins..' 金币',function() if Flow.buySupply(g) then v:render() end end,
-            {id='endless_supply_buy',skin='green',height=46*u,fontSize=14*u,disabled=g.d.s.coins<def.coins})
-    end
     if Flow.supported(g) then
-        buttons[#buttons+1]=RewardUI.button(v,'观看激励视频 · 领取',function() Flow.watch(g,'supply') end,
+        buttons[#buttons+1]=RewardUI.button(v,'观看激励视频 · 直接领取',function() Flow.watch(g,'supply') end,
             {id='endless_supply_ad',height=46*u,fontSize=14*u,disabled=not Flow.can(g,'supply'),priority=25,ready=function() return Flow.can(g,'supply') end})
     end
-    local note=def.coins and '草叉之后的第二件工具，也能用金币买' or '神器：按住连续翻土，前方一条带状区域持续拔起'
-    return F.card({F.row({F.icon(def.icon,40),grow({F.label('工具补给 · '..def.name,18),muted(note,12)}),
+    if not up and step and step.coins then
+        buttons[#buttons+1]=F.button('买'..step.name..' · '..step.coins..' 金币',function() if Flow.buySupply(g) then v:render() end end,
+            {id='endless_supply_buy',skin='green',height=46*u,fontSize=14*u,disabled=g.d.s.coins<step.coins})
+    end
+    local note
+    if up then note='看 1 次视频直接拿到神器'..goal.name..(run.owned.launcher and '' or '（榴弹器一起给）')
+    elseif step and step.coins then note='视频暂不可用：可先花 '..step.coins..' 金币买'..step.name..'过渡，稍后再看视频领神器'
+    else note='视频暂不可用，请稍后再试' end
+    return F.card({F.row({F.icon(goal.icon,40),grow({F.label('工具补给 · '..goal.name,18),muted(note,12)}),
         F.row(buttons,{gap=8*u})})},{id='endless_supply',borderColor=F.orange,borderWidth=2*u})
+end
+-- 宝箱开出、还没解锁的神器（每把一行，倒计时在 M.update 里刷新）
+local function pendingCard(v,id)
+    local g=v.g;local u=F.unit();local Flow=flow();local run=Flow.state.run;local item=C.byId[id]
+    local left=F.label('',12,{fontColor=F.orange})
+    v.endlessPendingLabels[#v.endlessPendingLabels+1]={label=left,id=id}
+    local buttons={}
+    if Flow.supported(g) then
+        buttons[#buttons+1]=RewardUI.button(v,'观看激励视频 · 永久解锁',function() Flow.watch(g,'weapon',id) end,
+            {id='endless_weapon_ad_'..id,height=46*u,fontSize=14*u,priority=26,disabled=not Flow.can(g,'weapon',id),
+                ready=function() return Flow.can(g,'weapon',id) end})
+    end
+    left:SetText('宝箱开出 · 剩 '..clock(run:pendingLeft(id,Flow.now(g)))..' · '..item.desc)
+    return F.card({F.row({F.icon(item.icon,40),grow({F.label('宝箱神器 · '..item.name,18),left}),F.row(buttons,{gap=8*u})})},
+        {id='endless_pending_'..id,borderColor=F.orange,borderWidth=2*u})
 end
 local function itemRow(v,e)
     local g=v.g;local u=F.unit();local Flow=flow();local run=Flow.state.run;local item=e.item
@@ -82,12 +107,14 @@ function M.panel(v)
                 disabled=not Flow.can(g,'ticket'),priority=20,ready=function() return Flow.can(g,'ticket') end})
     end
     content[#content+1]=F.card({grow(status),F.row(actions,{gap=10*u})},{id='endless_status'})
+    v.endlessPendingLabels={}
+    for _,id in ipairs(run:pendingList(Flow.now(g))) do content[#content+1]=pendingCard(v,id) end
     local supply=supplyCard(v);if supply then content[#content+1]=supply end
     local group
     for _,entry in ipairs(run:panel()) do
         if entry.item.group~=group then
             group=entry.item.group
-            content[#content+1]=F.label(group=='神器' and '神器（宝箱或工具补给获得，每级 ×1.5）' or group=='工具' and '工具强化' or '属性',15,{fontColor=F.ink,marginTop=4*u})
+            content[#content+1]=F.label(group=='神器' and '神器（工具补给 / 第 '..C.drop.minLevel..' 关起宝箱开出，每级 ×1.5）' or group=='工具' and '工具强化' or '属性',15,{fontColor=F.ink,marginTop=4*u})
         end
         content[#content+1]=itemRow(v,entry)
     end
@@ -104,10 +131,9 @@ function M.fail(v)
             content[#content+1]=RewardUI.button(v,'观看激励视频 · 把它拽回来（+'..C.reviveSeconds..' 秒，本局还剩 '..run:revivesLeft()..' 次）',
                 function() Flow.watch(g,'revive') end,{id='endless_revive_ad',height=54*u,fontSize=15*u,width='100%',priority=30,
                     disabled=not Flow.can(g,'revive'),ready=function() return Flow.can(g,'revive') end})
+            if Flow.adDown(g) then content[#content+1]=muted('视频暂不可用，可以稍后再试。',13) end
         else
-            local price=Flow.revivePrice(g)
-            content[#content+1]=F.button('花 '..price..' 金币把它拽回来（+'..C.reviveSeconds..' 秒）',function() Flow.reviveWithCoins(g) end,
-                {id='endless_revive_coins',height=54*u,fontSize=15*u,width='100%',disabled=g.d.s.coins<price})
+            content[#content+1]=muted('当前环境不支持激励视频，无法拽回。',14)
         end
     else
         content[#content+1]=muted(run:revivesLeft()>0 and '这只萝卜王已经拽回过一次了。' or '本局 '..C.reviveLimit..' 次拽回已用完。',14)
@@ -116,25 +142,37 @@ function M.fail(v)
     return v:frame('萝卜王逃走了！',content,'endless_fail',{icon='carrot',width=600,height=380})
 end
 
--- ---------------------------------------------------------------- 打倒萝卜王
+-- ---------------------------------------------------------------- 打倒萝卜王（赏金 + 免费券，同海草塔 Boss 通关）
 function M.chest(v)
-    local g=v.g;local u=F.unit();local Flow=flow();local e=Flow.state;local c=e.chest or {kind='coins',bounty=0};local run=e.run
+    local g=v.g;local u=F.unit();local Flow=flow();local e=Flow.state;local c=e.chest or {bounty=0};local run=e.run
     local content={F.label('赏金 +'..money(c.bounty or 0)..' 金币'..(c.fast and '（速杀 +30%）' or ''),20,{fontColor=F.orange}),
-        muted('另得 1 张免费升级券。',13)}
-    if c.kind=='weapon' or c.kind=='upgrade' then
-        local item=C.byId[c.id]
-        content[#content+1]=F.card({F.row({F.icon(item.icon,44),grow({F.label('Boss 宝箱：'..item.name..' Lv'..run.weapons[c.id],19),muted(item.desc,12)})})},
-            {borderColor=F.orange,borderWidth=2*u})
-        if Flow.supported(g) and c.kind=='weapon' then
-            content[#content+1]=RewardUI.button(v,c.doubled and '已直升' or '观看激励视频 · 直升 Lv'..(run.weapons[c.id]+1),
-                function() Flow.watch(g,'chest') end,{id='endless_chest_ad',height=50*u,width='100%',fontSize=15*u,priority=25,
-                    disabled=not Flow.can(g,'chest'),ready=function() return Flow.can(g,'chest') end})
-        end
-    else
-        content[#content+1]=muted('神器都已满级，宝箱折成额外金币。',13)
-    end
+        muted('另得 1 张免费升级券（现有 ×'..run.tickets..'），去整备面板任选一项升级。',13)}
     content[#content+1]=F.button('收下，去整备',function() v:open('endless_panel') end,{id='endless_chest_ok',height=50*u,width='100%',skin='green'})
-    return v:frame('打倒'..(c.name or '萝卜王')..'！',content,'endless_panel',{icon='chest',width=600,height=420})
+    return v:frame('打倒'..(c.name or '萝卜王')..'！',content,'endless_panel',{icon='chest',width=600,height=340})
+end
+
+-- ---------------------------------------------------------------- 宝箱开出神器（同海草塔 rogue_drop）
+function M.drop(v)
+    local g=v.g;local u=F.unit();local Flow=flow();local e=Flow.state;local run=e.run;local id=e.dropId
+    local item=id and C.byId[id]
+    if not item then return M.panel(v) end
+    v.endlessPendingLabels={}
+    local left=F.label('',15,{fontColor=F.orange,width='100%'})
+    v.endlessPendingLabels[1]={label=left,id=id,drop=true}
+    left:SetText(clock(run:pendingLeft(id,Flow.now(g)))..' 内看视频永久解锁，过期这把神器会回到宝箱里')
+    local content={F.card({F.row({F.icon(item.icon,52),grow({F.label(item.name,22),muted(item.desc,13)})})},
+        {borderColor=F.orange,borderWidth=2*u}),left}
+    if Flow.supported(g) then
+        content[#content+1]=RewardUI.button(v,'观看激励视频 · 永久解锁',function() Flow.watch(g,'weapon',id) end,
+            {id='endless_drop_ad',height=54*u,fontSize=16*u,width='100%',priority=30,disabled=not Flow.can(g,'weapon',id),
+                ready=function() return Flow.can(g,'weapon',id) end})
+        if Flow.adDown(g) then content[#content+1]=muted('视频暂不可用，可以稍后在整备面板里解锁。',13) end
+    else
+        content[#content+1]=muted('当前环境不支持激励视频。',13)
+    end
+    content[#content+1]=F.button('先放着（整备面板里也能解锁）',function() Flow.closeDrop(g) end,
+        {id='endless_drop_close',skin='cream',height=48*u,width='100%'})
+    return v:frame('宝箱开出神器！',content,'endless_drop',{icon='chest',width=600,height=420})
 end
 
 -- ---------------------------------------------------------------- 结算
@@ -171,16 +209,36 @@ end
 
 function M.page(v)
     local p=v.page
+    v.endlessPendingLabels={}
     if not flow().state then return v:menu() end
     if p=='endless_panel' then return M.panel(v)
     elseif p=='endless_fail' then return M.fail(v)
     elseif p=='endless_chest' then return M.chest(v)
+    elseif p=='endless_drop' then return M.drop(v)
     elseif p=='endless_result' then return M.result(v) end
 end
--- 非 HUD 页面每帧：广告按钮状态跟着 busy 变化
+-- 非 HUD 页面每帧：广告按钮状态跟着 busy / 视频可用变化；待解锁神器倒计时每秒刷新，过期就重画
 function M.update(v)
     if not v.page or v.page:sub(1,8)~='endless_' then return end
-    local busy=v.g.ads and v.g.ads.busy
-    if v.endlessBusy~=busy then v.endlessBusy=busy;if not busy then v:render() end end
+    local Flow=flow();local g=v.g;local busy=g.ads and g.ads.busy
+    if v.endlessBusy~=busy then v.endlessBusy=busy;if not busy then v:render() end;return end
+    local down=Flow.adDown(g)
+    if (v.endlessDown or false)~=down then v.endlessDown=down;if not busy then v:render() end;return end
+    local e=Flow.state;local labels=v.endlessPendingLabels
+    if not e or not labels or #labels==0 then return end
+    local t=Flow.now(g)
+    if v.endlessClock==t then return end
+    v.endlessClock=t
+    for _,x in ipairs(labels) do
+        local left=e.run:pendingLeft(x.id,t)
+        if left<=0 then
+            e.run:expirePending(t)
+            if v.page=='endless_drop' then e.dropId=nil;v:toast(C.byId[x.id].name..'没有解锁，回到宝箱里了');v:open(e.dropBack or 'hud')
+            elseif not busy then v:render() end
+            return
+        end
+        local item=C.byId[x.id]
+        x.label:SetText(x.drop and (clock(left)..' 内看视频永久解锁，过期这把神器会回到宝箱里') or ('宝箱开出 · 剩 '..clock(left)..' · '..item.desc))
+    end
 end
 return M

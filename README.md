@@ -77,7 +77,14 @@ node tools/browser/preview-check.mjs # 预览开着时：4 个参考机型 × �
   → `python3 -I tools/port/patched_specs.py`（含 `tools/port/specs/endless_spec.lua`、`endless_flow_spec.lua`）。
   新脚本在 Maker 工程的 `.meta` 用 `.cache/maker-mcp/meta.mjs` 调官方 `generate_resource_meta` 生成。
 - 存档：独立文件 `carrots-endless-save.json` / `-backup.json`，不碰经典 / 爆爽 / 教程存档。233 战绩不计无尽农场
-  （`runtime/shim/records/records.lua` 的 `observe`）。激励视频沿用原版 `RewardAds` 与已登记的 `classic_coins` 广告位。
+  （`runtime/shim/records/records.lua` 的 `observe`）。
+- 商业化（2026-12-11，用户要求与烧草 / 大海捞针的无尽海草塔一致）：4 个激励视频位，无每日上限、只认完整看完：
+  工具补给（= 火种补给：1 次视频直接拿旋耕收割机，榴弹器一起给；视频当场拉不起来后 60 秒内才露出 240 金币买榴弹器）、
+  神器解锁（= 宝箱神装：第 4 关起田间补给箱 / 王子宝箱可能开出飓风吸收器，保底 12% + 15%/箱，每关最多 1 把，保留 5 分钟）、
+  免费升级（每关 1 次）、拽回（= 续时：+20 秒，每只王 1 次、每局 5 次，没有金币拽回）。Boss 只给赏金 + 1 张免费券。
+  广告位 `endless_supply` / `endless_weapon` / `endless_ticket` / `endless_revive` 已在 GameAlgo 登记，ID 由
+  `runtime/shared/patches.mjs` 第 5 节写进 `Game/MonitoringConfig.lua`（TapTap 报表与 233 百度统计都按入口分开）。
+  233 / 虎扑开了免广告卡时 `PlatformHost.ts` 的 `adShow` 直接回“看完”，四个位都直接领。
 
 ## 233 兼容要求（每次改动都要守住）
 
@@ -129,7 +136,7 @@ appKey `10000080783`、cpId `112068707`（`233 game/iap-config` 查得）写在 
 | `mode` | `enter` | `classic` / `boom` / `tutorial` | — | 每次打开、每种模式第一次真正开始玩 |
 | `field` | `start` | `<classic\|boom\|tutorial>_f<田地序号>` | — | 一块田第一次开始（同一存档只一次；老存档里已开的田不补报） |
 | `field` | `win` / `quit` | 同上 | 在这块田玩的秒数（只算游戏进行时间） | 清空并出售（win）；重新开局放弃（quit） |
-| `ad_flow` | `request` / `not_started` | 奖励位 `classic_coins` / `boom_boost` / `classic_supply` / `boom_supply` | — | 每次点看激励视频；没拉起来另报 `not_started` |
+| `ad_flow` | `request` / `not_started` | 奖励位 `classic_coins` / `boom_boost` / `classic_supply` / `boom_supply` / `endless_supply` / `endless_weapon` / `endless_ticket` / `endless_revive` | — | 每次点看激励视频；没拉起来另报 `not_started` |
 | `ad_flow` | `completed` / `free` / `dismissed` / `failed` / `unavailable` / `busy` | 奖励位 | — | 视频结束（`free`：已开免广告卡，直接发奖没有播放） |
 | `diagnostic` | `save_failed` / `save_recovered` / `save_rebuilt` / `monitor_error` | — | — | 存档写入失败、从备份恢复、损坏重建（每次打开各一次） |
 
