@@ -66,10 +66,12 @@ const server = createServer(async (req, res) => {
     if (!file.startsWith(dir)) { res.writeHead(403); res.end(); return }
     const st = await stat(file)
     if (!st.isFile()) throw new Error('not a file')
+    const body = await readFile(file)
     res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' })
-    res.end(await readFile(file))
+    res.end(body)
   } catch {
-    res.writeHead(404); res.end('not found')
+    // 读完文件再写响应头；请求中途被取消时不要再写第二次头
+    if (!res.headersSent) { res.writeHead(404); res.end('not found') } else res.destroy()
   }
 })
 await new Promise(r => server.listen(port, '127.0.0.1', r))

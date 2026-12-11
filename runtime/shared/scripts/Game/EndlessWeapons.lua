@@ -103,9 +103,24 @@ local function nearestBoss(x,z,range,skip)
     end
     return best
 end
-local function explode(w,x,z,radius,power,kind)
+-- 神器爆炸：和原版 World:blast 一样结算补给箱 / 萝卜王 / 石头 / 晕眩，但每发拔起的萝卜最多 cap 根
+local function explode(w,x,z,radius,power,kind,cap)
     if w.blastFX then w.blastFX:explode(x,z,radius,kind or 'launcher') end
-    w:blast(x,z,radius,power)
+    w.supplies:blast(x,z,radius,power)
+    EW.blast(w,x,z,radius,power)
+    local d=w.d;local n=0
+    for _,r in ipairs(w:nearby(x,z,radius)) do
+        if n>=(cap or 48) then break end
+        if not r.kind and d:state(r.zone,r.id)==0 then
+            local fromY=w:rootY(r)
+            if d:pull(r.zone,r.id,power,r.x,r.z) then
+                d.s.zones[r.zone].loose[tostring(r.id)].upright=false
+                w:animateRoot(r,'pull',r.x,r.z,fromY)
+            else w:animateRoot(r,'lift',nil,nil,fromY) end
+            n=n+1
+        end
+    end
+    w.timer=1
 end
 local function fxMat(w,name,r,g,b)
     local fx=w.endlessFx;if fx then return fx:material(name,r,g,b) end
@@ -151,7 +166,7 @@ end
 local function bolt(w,x,z,radius,power)
     local node=EW.shape(w.root,'Cylinder',Vector3(x,4,z),Vector3(.35,8,.35),fxMat(w,'volt',.55,.85,1))
     w.endlessFlashes=w.endlessFlashes or {};w.endlessFlashes[#w.endlessFlashes+1]={node=node,t=.22}
-    explode(w,x,z,radius,power,'pulse')
+    explode(w,x,z,radius,power,'pulse',24)
 end
 -- 雷霆钉耙：身前扇形横扫；电弧从命中点链跳（先跳王 / 分身，再跳萝卜）；每几挥引一次天雷
 local function thunder(w,lv)
@@ -304,15 +319,15 @@ function M.updateShots(w,dt)
                 local pulse=1+math.sin(sh.t*40)*.25
                 sh.node.position=Vector3(sh.x,.15,sh.z);sh.node.scale=Vector3(.34,.34,.34)*pulse
                 if sh.hold<=0 then
-                    local lv=sh.lv;local radius=def.radius(lv)*w.d:multiplier('area_size');local power=pullPower(w,def.power(lv))
-                    explode(w,sh.x,sh.z,radius,power,'pulse')
-                    if lv>=def.subFrom then
-                        for k=-1,1,2 do explode(w,sh.x+k*radius*.9,sh.z+radius*.4,radius*def.subRadius,power*def.subMul,'launcher') end
+                    local lv=sh.lv;local radius=def.radius(lv)*w.d:multiplier('area_size');local power=pullPower(w,def.power(lv))*(sh.mul or 1)
+                    explode(w,sh.x,sh.z,radius,power,'pulse',def.cap)
+                    if lv>=def.subFrom and not sh.split then
+                        for k=-1,1,2 do explode(w,sh.x+k*radius*.9,sh.z+radius*.4,radius*def.subRadius,power*def.subMul,'launcher',def.cap/3) end
                     end
-                    if lv>=def.splitAt then
+                    if lv>=def.splitAt and not sh.split then
                         for k=-1,1,2 do
                             local node=EW.shape(w.root,'Sphere',Vector3(sh.x,.15,sh.z),Vector3(.28,.28,.28),fxMat(w,'rail',.35,.75,1))
-                            list[#list+1]={kind='rail',lv=1,x0=sh.x,z0=sh.z,x=sh.x+k*radius*1.3,z=sh.z-radius*.6,t=0,travel=.15,hold=.25,node=node,split=true}
+                            list[#list+1]={kind='rail',lv=sh.lv,x0=sh.x,z0=sh.z,x=sh.x+k*radius*1.3,z=sh.z-radius*.6,t=0,travel=.15,hold=.25,node=node,split=true,mul=def.splitMul}
                         end
                     end
                     done=true
@@ -326,7 +341,7 @@ function M.updateShots(w,dt)
             else
                 if not sh.landed then
                     sh.landed=true
-                    explode(w,sh.x,sh.z,def.radius(sh.lv)*w.d:multiplier('area_size'),pullPower(w,def.power(sh.lv)),'launcher')
+                    explode(w,sh.x,sh.z,def.radius(sh.lv)*w.d:multiplier('area_size'),pullPower(w,def.power(sh.lv)),'launcher',def.cap)
                 end
                 sh.chase=sh.chase-dt;sh.bite=sh.bite-dt
                 local b=nearestBoss(sh.x,sh.z,def.seek)
@@ -360,7 +375,7 @@ function M.updateShots(w,dt)
         if m.t<=0 then
             local radius=def.radius(m.lv)*(m.lv>=def.burstFrom and def.burstMul or 1)*w.d:multiplier('area_size')
             local power=pullPower(w,def.power(m.lv))
-            explode(w,m.x,m.z,radius,power,'pulse') -- 粘在王身上的标记就在王脚下炸（爆炸半径含王的身体）
+            explode(w,m.x,m.z,radius,power,'pulse',def.cap) -- 粘在王身上的标记就在王脚下炸（爆炸半径含王的身体）
             m.node:Remove();table.remove(marks,i)
         end
     end

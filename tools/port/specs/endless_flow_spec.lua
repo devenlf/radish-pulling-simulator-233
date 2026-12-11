@@ -107,13 +107,14 @@ end)
 test('king escapes → fail page; quick ad failure = video down 60 s, no coin revive; revive once with +20s',function()
     local g=game();Flow.enter(g,true);Flow.play(g)
     local run=Flow.state.run;run.level=9;run.cleared=true;Flow.nextLevel(g)
-    step(g,15.1);local k=Flow.state.king;assert(k and k.shellMax==900,'L10 armored king')
+    step(g,15.1);local k=Flow.state.king;assert(k and k.shellMax==math.floor(C.king(10).hp*C.shell.fraction+.5),'L10 armored king')
     step(g,1.5+45+2.2);assert(k.state=='escaped' and g.views.page=='endless_fail' and Flow.state.failed)
     assert(Flow.revivePrice==nil and Flow.reviveWithCoins==nil,'no coin revive (same as 海草塔续时)')
     -- 玩家中途关掉（dismissed）：不发奖，但不算视频不可用
     assert(Flow.watch(g,'revive'));g.adCb({success=false,msg='dismissed'})
     assert(k.state=='escaped' and run.revivesUsed==0 and not Flow.adDown(g) and g.adPlacement=='endless_revive')
     -- 当场失败（无填充）：60 秒内按视频不可用处理
+    Flow.lastAdEnd=nil;g.adNow=g.adNow+10
     watch(g,'revive',false);assert(k.state=='escaped' and run.revivesUsed==0,'failed ad grants nothing')
     assert(Flow.adDown(g) and not Flow.videoUp(g) and not Flow.can(g,'revive') and not Flow.watch(g,'revive'))
     g.adNow=g.adNow+60;assert(not Flow.adDown(g) and Flow.can(g,'revive'),'video back after 60 s')
@@ -156,6 +157,9 @@ end)
 test('video down: supply falls back to buying the launcher with coins, the tiller still needs a video',function()
     local g=game();Flow.enter(g,true);local run=Flow.state.run
     g.d.s.coins=300
+    -- 刚看完一条又马上点（SDK 防抖回 busy）：不算视频不可用
+    Flow.lastAdEnd=g.adNow;watch(g,'supply',false);assert(not Flow.adDown(g),'busy right after an ad is not «video down»')
+    Flow.lastAdEnd=nil;g.adNow=g.adNow+10
     watch(g,'supply',false);assert(Flow.adDown(g) and run.weapons.tiller==nil)
     assert(Flow.buySupply(g) and g.d.s.owned.launcher and g.d.s.tool=='launcher' and g.d.s.coins==60)
     assert(not Flow.buySupply(g),'tiller is video-only')

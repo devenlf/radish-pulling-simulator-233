@@ -35,13 +35,16 @@ end
 C.rng=rng
 
 -- ---------------------------------------------------------------- 萝卜王 / 王子
+-- 血量按数值模拟定（tools/port/sim/endless_balance.lua，2026-12-11）：看视频的中等配装第 5 关约用 20% 逃跑时间、
+-- 第 10–25 关约 45–65%，第 45–55 关撞墙；不看视频（只有草叉）能过第 5 关，第 10 关过不去
 C.kings={
-    {name='萝卜王',hp=600,time=40,traits={}},
-    {name='铁甲萝卜王',hp=3000,time=45,traits={'shell'}},
-    {name='钻地萝卜王',hp=7000,time=50,traits={'burrow'}},
-    {name='分身萝卜王',hp=13000,time=55,traits={'clone'}},
-    {name='狂暴萝卜王',hp=20000,time=60,traits={'berserk'}},
+    {name='萝卜王',hp=2000,time=40,traits={}},
+    {name='铁甲萝卜王',hp=9500,time=45,traits={'shell'}},
+    {name='钻地萝卜王',hp=11000,time=50,traits={'burrow'}},
+    {name='分身萝卜王',hp=23000,time=55,traits={'clone'}},
+    {name='狂暴萝卜王',hp=34000,time=60,traits={'berserk'}},
 }
+C.mixGrowth=1.25            -- 第 30 关起每只王血量 ×1.25
 C.traitNames={shell='铁甲',burrow='钻地',clone='分身',berserk='狂暴',regrow='疯长'}
 C.traitHints={
     shell='铁甲：单下拔力 10 以上才打得动',
@@ -84,7 +87,7 @@ function C.king(level)
     for i,t in ipairs(base.traits) do spec.traits[i]=t end
     if k>#C.kings then
         -- 第 30 关起：4 种特性里随机 2 个（第 50 关起 3 个）+ 萝卜疯长；同一关卡号永远是同一组合
-        spec.name='混合萝卜王';spec.hp=math.floor(C.kings[#C.kings].hp*1.3^(k-#C.kings)+.5);spec.time=60
+        spec.name='混合萝卜王';spec.hp=math.floor(C.kings[#C.kings].hp*C.mixGrowth^(k-#C.kings)+.5);spec.time=60
         local r=rng(level*131+7);local pool={}
         for i,t in ipairs(C.mixPool) do pool[i]=t end
         local n=level>=50 and 3 or 2;spec.traits={}
@@ -94,8 +97,10 @@ function C.king(level)
     spec.radius=C.radius;spec.scale=3.2
     return spec
 end
+-- 王子血量 = 下一只萝卜王的 10%
 function C.prince(level)
-    return {kind='prince',index=0,name='萝卜王子',hp=math.max(120,math.floor(C.refDps(level)*10+.5)),time=20,traits={},radius=.6,scale=2}
+    local next=C.king(math.max(5,math.ceil(level/5)*5))
+    return {kind='prince',index=0,name='萝卜王子',hp=math.max(150,math.floor(next.hp*.1+.5)),time=20,traits={},radius=.6,scale=2}
 end
 -- 分身的假身（没有王冠、不会逃跑、打死给真身 +5 秒）
 function C.decoy(king)
@@ -135,7 +140,7 @@ function C.level(level,seed)
         end)
         local x=C.affixFx
         for _,id in ipairs(spec.affixes) do
-            spec[id]=true
+            if id~='prince' then spec[id]=true end
             if id=='hard' then spec.soil=spec.soil*x.hardSoil
             elseif id=='long' then spec.longWeight=x.longWeight
             elseif id=='prince' and not spec.prince then spec.prince=C.prince(level) end
@@ -210,6 +215,9 @@ C.items={
     {id='aura',kind='attr',group='属性',name='丰收光环',icon='carrot',base=50,max=5,desc='身边的萝卜自动被拔起'},
     {id='sprint',kind='branch',group='属性',name='冲刺速度',base=30},
     {id='double_jump',kind='branch',group='属性',name='二段跳冲击',base=60},
+    {id='overload',kind='attr',group='属性',name='无限突破 · 拔力过载',icon='hands',base=400,max=999,per=.08,from=16,desc='全部拔力 +8%（不封顶）'},
+    {id='extend',kind='attr',group='属性',name='无限突破 · 时光延展',icon='gear',base=400,max=15,per=2,from=16,desc='萝卜王逃跑时间 +2 秒'},
+    {id='gravity',kind='attr',group='属性',name='无限突破 · 重力迟滞',icon='jump',base=400,max=5,per=.12,from=16,desc='萝卜王移速 −12%（和绊脚绳合计最多 −60%）'},
 }
 C.byId={};for _,item in ipairs(C.items) do C.byId[item.id]=item end
 -- 工具补给（同烧草海草塔的火种补给）：草叉起步；看 1 次视频直接拿到旋耕收割机（没买过的榴弹器一起给）；
@@ -227,20 +235,20 @@ function C.dropChance(dry) return math.min(1,C.drop.base+math.max(0,math.floor(d
 -- 数值参照海草塔 rogue_cards 六把神装的节奏 / 半径 / 射程曲线，拔力换算到萝卜的抗力（3–12）与萝卜王血量。初值，待真机调。
 local function at(list) return function(lv) return list[math.max(1,math.min(#list,lv))] end end
 C.weapons={
-    tiller={tick=.1,cap=48,power=function(lv) return 6+2*(lv-1) end,width=function(lv) return 1.6+.24*(lv-1) end,
+    tiller={tick=.1,cap=48,power=function(lv) return 6+2.4*(lv-1) end,width=function(lv) return 1.6+.24*(lv-1) end,
         length=function(lv) return 2.4+.3*(lv-1) end,offset=1},
     cyclone={tick=.1,cap=48,range=6,power=function(lv) return 4.5+2.5*(lv-1) end,radius=function(lv) return 1.4+.2*(lv-1) end,
         tornadoFrom=3,tornadoEvery=6,tornadoTime=4,tornadoRadius=1.2,tornadoPower=6,tornadoTick=.2},
     -- 电磁萝卜炮：每发间隔 1.45→0.84 秒，打到准星处吸附 0.5 秒后爆炸；Lv3 起两道副爆，Lv6 再追加两次轰炸
     railgun={cap=60,range=14,delay=.5,speed=30,cadence=at({1.45,1.28,1.16,1.04,.94,.84}),radius=at({1.65,1.82,2.01,2.18,2.38,2.57}),
-        power=function(lv) return 55+15*(lv-1) end,subFrom=3,subMul=.5,subRadius=.6,splitAt=6},
+        power=function(lv) return 45+11*(lv-1) end,subFrom=3,subMul=.35,subRadius=.6,splitAt=6,splitMul=.5},
     -- 兔子大炮：每发间隔 1.15→0.82 秒、每发 1/2/3 只；落地刨一圈，之后 2.5 秒追咬 5 米内的王
-    bunny={cap=40,range=20,flight=.6,cadence=at({1.15,.97,.97,.97,.82,.82}),count=at({1,1,2,2,2,3}),radius=at({1.5,1.5,1.5,1.5,1.875,1.875}),
-        power=function(lv) return 20+5*(lv-1) end,bite=function(lv) return 4+(lv-1) end,biteTick=.25,chase=2.5,seek=5,snap=6,hop=3.2},
+    bunny={cap=40,range=20,flight=.6,cadence=at({1.15,.97,.97,.97,.82,.82}),count=at({1,1,2,2,2,2}),radius=at({1.5,1.5,1.5,1.5,1.875,1.875}),
+        power=function(lv) return 14+3*(lv-1) end,bite=function(lv) return 3+.4*(lv-1) end,biteTick=.25,chase=2,seek=5,snap=6,hop=3.2},
     -- 雷霆钉耙：近身扇形横扫（100°）；电弧从命中点链跳 1→4 次（先跳王 / 分身）；Lv3 起每 4 挥引天雷，Lv6 每 3 挥两道
     thunder={cap=30,angle=100,cadence=at({.34,.3,.3,.3,.26,.26}),reach=at({2.8,3.1,3.1,3.6,3.6,4.4}),chains=at({1,2,2,2,4,4}),
-        power=function(lv) return 9+3*(lv-1) end,chainMul=.7,chainRange=4,boltFrom=3,boltEvery=at({4,4,4,4,4,3}),boltCount=at({1,1,1,1,1,2}),
-        boltRadius=1.4,boltPower=function(lv) return 30+10*(lv-1) end},
+        power=function(lv) return 14+3*(lv-1) end,chainMul=.7,chainRange=4,boltFrom=3,boltEvery=at({4,4,4,4,4,3}),boltCount=at({1,1,1,1,1,2}),
+        boltRadius=1.4,boltPower=function(lv) return 20+6*(lv-1) end},
     -- 激光犁：按住每 0.25 秒在光束末端落一个标记，延迟 2.4→1.4 秒引爆；标记打在王身上就粘着走（钻地也跟着）
     laser={cap=24,tick=.25,range=at({10,11.5,11.5,14,15.5,17}),delay=at({2.4,2.2,2,1.8,1.6,1.4}),max=at({8,8,8,12,12,16}),
         radius=at({.9,1.06,1.06,1.06,1.06,1.06}),burstMul=1.4,burstFrom=3,beams=at({1,1,1,1,1,3}),spread=6,

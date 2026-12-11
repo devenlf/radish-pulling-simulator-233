@@ -223,8 +223,8 @@ function Fx:updateBombs(dt)
         if not live[b] then node:Remove();self.bombs[b]=nil end
     end
 end
--- 词缀表现：石头田的石头、金萝卜田的金光（只画玩家附近 16 米；走动 1.5 米或石头被炸碎时刷新）
-local AFFIX_RADIUS=16
+-- 词缀表现：石头田的石头、金萝卜田的金光（只画玩家附近 15 米；走动 2.5 米或石头被炸碎时刷新）
+local AFFIX_RADIUS=15
 function Fx:affixGroup(name,model,material)
     self.groups=self.groups or {}
     if not self.groups[name] then
@@ -246,8 +246,8 @@ function Fx:updateAffixes()
     local w=self.w;local d=w.d
     if not d.stoneList or (#d.stoneList==0 and #d.goldList==0) then return end
     local p=w.player.node.position;local last=self.affixAt
-    local moved=not last or (p.x-last.x)^2+(p.z-last.z)^2>2.25
-    local goldDirty=self.goldRevision~=d.rootRevision and (self.t-(self.goldAt or -9))>.4
+    local moved=not last or (p.x-last.x)^2+(p.z-last.z)^2>6.25 -- 走 2.5 米刷新一次
+    local goldDirty=self.goldRevision~=d.rootRevision and (self.t-(self.goldAt or -9))>.8
     if not moved and not w.endlessStonesDirty and not goldDirty then return end
     self.affixAt={x=p.x,z=p.z};w.endlessStonesDirty=false;self.goldRevision=d.rootRevision;self.goldAt=self.t
     local r2=AFFIX_RADIUS*AFFIX_RADIUS

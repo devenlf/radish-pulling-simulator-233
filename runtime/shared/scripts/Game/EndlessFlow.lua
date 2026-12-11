@@ -26,6 +26,11 @@ function F.store(g)
     return g.endlessStore
 end
 function F.active(g) return g.d and g.d.s.endless~=nil and F.state~=nil end
+-- 埋点：无尽模式的里程碑（每台设备每个点一次；TapTap 走 GameAlgo，233 / 虎扑走百度统计 shim）
+F.trackLevels={[1]=true,[3]=true,[5]=true,[10]=true,[15]=true,[20]=true,[25]=true,[30]=true,[40]=true,[50]=true}
+function F.track(g,point)
+    local m=g.monitor;if m and m.milestone then pcall(m.milestone,m,'global','无尽·'..point) end
+end
 function F.available(g) return g.profile and g.profile.data.tutorialDone and not g.d.s.sharedTutorial end
 -- 主页入口信息
 function F.info(g)
@@ -42,7 +47,7 @@ function F.enter(g,fresh)
     local store=F.store(g);local run=store:run()
     if fresh or not run then run=Run.new(os.time());store:save(run) end
     F.state={run=run,store=store,returnMode=g.d.s.mode,settings=copy(g.d.s.settings)}
-    g.started=true
+    g.started=true;F.track(g,'进入无尽模式')
     F.install(g,(not run.cleared) and run.stage or nil)
     if run.level==1 and not run.stage and not run.cleared then g.views:open('endless_panel')
     elseif run.cleared then g.views:open('endless_panel')
@@ -107,9 +112,9 @@ end
 function F.bossOpts(d,kind)
     local run=F.state.run;local def=d.zoneDefs[2]
     local cols=math.ceil(math.sqrt(def.carrot_count*1.3));local w=cols*.38;local l=math.ceil(def.carrot_count/cols)*.38
-    local opts={bounds={x0=-w/2+.6,x1=w/2-.6,z0=5.4,z1=5+l-.4},slow=C.byId.rope.per*run:attr('rope'),
+    local opts={bounds={x0=-w/2+.6,x1=w/2-.6,z0=5.4,z1=5+l-.4},slow=C.byId.rope.per*run:attr('rope')+C.byId.gravity.per*run:attr('gravity'),
         damageMul=1+C.byId.weak.per*run:attr('weak')}
-    if kind=='king' then opts.timeBonus=C.byId.delay.per*run:attr('delay') end
+    if kind=='king' then opts.timeBonus=C.byId.delay.per*run:attr('delay')+C.byId.extend.per*run:attr('extend') end
     return opts
 end
 -- 田中央 / 玩家附近一块萝卜最密的地方
@@ -190,6 +195,7 @@ function F.kingDown(g,boss)
     d.s.coins=d.s.coins+bounty
     run.kingsKilled=run.kingsKilled+1;run.tickets=run.tickets+1
     e.chest={bounty=bounty,fast=fast,name=boss.name}
+    F.track(g,'打倒'..boss.name)
     F.clearDecoys(true);e.bombs={}
     F.clear(g,'king')
     g.views:open('endless_chest')
@@ -320,6 +326,7 @@ function F.clear(g,why)
     local e=F.state;local d=g.d;local run=e.run;local x=d.s.endless
     if x.cleared then return end
     x.cleared=true;run.cleared=true
+    if F.trackLevels[run.level] then F.track(g,'通过第'..run.level..'关') end
     if why~='king' and x.elapsed<=e.spec.parTime then
         local bonus=x.earned*C.speedBonus;d.s.coins=d.s.coins+bonus;x.speedBonus=bonus
     end
@@ -477,9 +484,10 @@ end
 function F.grant(g,kind,arg)
     local e=F.state;local run=e.run;local d=g.d;local v=g.views
     if kind=='supply' then
-        local def=run:grantSupply();if def then F.equipSupply(g,def) end
+        local def=run:grantSupply();if def then F.equipSupply(g,def);F.track(g,'领取旋耕收割机') end
     elseif kind=='weapon' then
         if run:unlockPending(arg,F.now(g)) then
+            F.track(g,'解锁宝箱神器')
             local def=C.byId[arg]
             if v.page=='endless_drop' then e.dropId=nil;v:open(e.dropBack or 'hud') end
             F.equipSupply(g,{weapon=arg,name=def.name},'神器永久解锁！')
@@ -488,6 +496,7 @@ function F.grant(g,kind,arg)
         run:claimTicket();v:toast('获得 1 张免费升级券');g:save()
     elseif kind=='revive' then
         if run:revive() then
+            F.track(g,'拽回萝卜王')
             local p=g.player.node.position
             e.king:revive(C.reviveSeconds,p.x+(math.random()-.5)*6,p.z+4+math.random()*3)
             e.failed=false;if g.world.endlessFx then g.world.endlessFx:spawned(e.king) end
@@ -502,20 +511,23 @@ function F.watch(g,kind,arg)
     if g.cancelHarvest then g:cancelHarvest() end
     g.paused=true;a.status='正在请求激励视频…';a.revision=a.revision+1
     local fired,returned,started=false,false,a.now()
+    local prevEnd=F.lastAdEnd
     local function finish(result)
         if job.done or a.job~=job then return end
-        job.done=true;a.job=nil;a.busy=false
+        job.done=true;a.job=nil;a.busy=false;F.lastAdEnd=a.now()
         local same=g.d==d and F.state==e
         if same then g.paused=job.wasPaused end
         if type(result)=='table' and result.success==true and a.now()<job.deadline and same and F.can(g,kind,arg) then
             a.status='奖励已到手';F.grant(g,kind,arg)
             if g.monitor then pcall(g.monitor.rewardGranted,g.monitor,d,false,nil) end
         else
-            -- 当场失败（宿主拒绝 / 没有填充，1 秒内就回来了）≠ 玩家中途关掉：按视频不可用处理一段时间（同海草塔）
-            local dismissed=type(result)=='table' and result.msg=='dismissed'
-            if same and not dismissed and (not returned or a.now()-started<=1) then e.adDownUntil=F.now(g)+C.adDownSeconds end
+            -- 当场失败（宿主拒绝 / 没有填充，1 秒内就回来了）≠ 玩家中途关掉：按视频不可用处理一段时间（同海草塔）。
+            -- 上一条视频刚结束几秒内又点（SDK 有约 3 秒防抖，回 busy）不算不可用，只提示稍等。
+            local msg=type(result)=='table' and result.msg or nil
+            local soon=prevEnd~=nil and started-prevEnd<4
+            if same and msg~='dismissed' and msg~='busy' and not soon and (not returned or a.now()-started<=1) then e.adDownUntil=F.now(g)+C.adDownSeconds end
             local fail=require('Game/RewardAds').failText
-            a.status=fail and fail(result,'奖励未发放，可稍后再试') or '激励视频未完成或暂不可用，可稍后再试'
+            a.status=(msg=='busy' or soon) and '上一个视频刚结束，请稍等几秒再点' or fail and fail(result,'奖励未发放，可稍后再试') or '激励视频未完成或暂不可用，可稍后再试'
             if same and g.views then g.views:toast(a.status) end
         end
         a.revision=a.revision+1

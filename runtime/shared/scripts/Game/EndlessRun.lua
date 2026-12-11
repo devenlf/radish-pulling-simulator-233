@@ -34,6 +34,7 @@ function R:entry(id)
         local lv=self.weapons[id];e.owned=lv~=nil;e.lv=lv or 0;e.max=item.max;e.count=(lv or 1)-1;e.value=item.desc
     end
     if item.need and not self.owned[item.need] then e.locked='先领取'..(C.byId[item.need] and C.byId[item.need].name or '榴弹器') end
+    if item.from and self.level<item.from then e.locked='第 '..item.from..' 关起开放' end
     if item.kind=='weapon' and not e.owned then
         e.pending=self.pending[id]~=nil
         e.locked=e.pending and '宝箱已开出 · 看视频解锁' or contains(C.drop.weapons,id) and ('第 '..C.drop.minLevel..' 关起宝箱开出，看视频解锁')

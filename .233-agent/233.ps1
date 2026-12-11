@@ -11,7 +11,7 @@ $RefreshPath = Join-Path $AuthDir "refresh-token"
 $TokenMetaPath = Join-Path $AuthDir "token-meta.json"
 $Manifest = if ($env:ARK_MANIFEST) { $env:ARK_MANIFEST } else { "publish.json" }
 $ProjectFile = if ($env:ARK_PROJECT_FILE) { $env:ARK_PROJECT_FILE } else { Join-Path $ProjectStateDir "game.json" }
-$Version = "0.2.21"
+$Version = "0.2.24"
 $RuntimeVersionFile = Join-Path $SelfDir "VERSION"
 $DefaultBase = "https://developer-api.mgsapi.online"
 $Base = $DefaultBase
@@ -54,9 +54,10 @@ function Show-Usage {
   Write-Host "233 sync-project                Re-write project-level agent registrations."
   Write-Host "233 install-project             Install/update project-local CLI and skill."
   Write-Host "233 skill list                 List optional H5 integration skills."
-  Write-Host "233 skill sync <iap|iaa|sensitive-word|localization> Fetch the latest optional skill."
-  Write-Host "233 skill install <iap|iaa|sensitive-word|localization> Alias of skill sync."
-  Write-Host "233 skill update <iap|iaa|sensitive-word|localization|--all> Refresh installed skills."
+  Write-Host "233 skill sync <iap|iaa|sensitive-word|localization|233-ds> Fetch the latest optional skill."
+  Write-Host "233 skill install <iap|iaa|sensitive-word|localization|233-ds> Alias of skill sync."
+  Write-Host "233 skill update <iap|iaa|sensitive-word|localization|233-ds|--all> Refresh installed skills."
+  Write-Host "233 game/sdk-config           Show SDK initialization parameters for the bound H5 game (cpId = developerId)."
   Write-Host "233 game/iap-config           Show IAP identifiers after the H5 game is created and bound."
   Write-Host "233 skill status               Show installed optional skills."
   Write-Host "233 skill offer status <new|bound> Check if this game needs the capability offer."
@@ -214,13 +215,14 @@ function Get-OptionalSkillCatalog {
     @{ key = 'iaa'; name = '233 H5 激励视频广告'; skillName = '233-h5-iaa-integration'; url = $IaaSkillUrl }
     @{ key = 'sensitive-word'; name = 'H5 敏感词检测'; skillName = 'h5-sensitive-word-integration'; url = $SensitiveWordSkillUrl }
     @{ key = 'localization'; name = 'H5 / APK 游戏本地化'; skillName = 'localization'; url = $LocalizationSkillUrl }
+    @{ key = '233-ds'; name = '233 H5 SDK'; skillName = '233-h5-sdk'; url = 'https://wstatic-01-ali.233leyuan.com/common/skills/233-ds/skill.md' }
   )
 }
 
 function Get-OptionalSkill {
   param([Parameter(Mandatory = $true)][string]$Key)
   $Skill = @(Get-OptionalSkillCatalog | Where-Object { $_.key -eq $Key.ToLowerInvariant() })
-  if ($Skill.Count -ne 1) { throw "Unknown optional skill: $Key. Expected iap, iaa, sensitive-word, or localization." }
+  if ($Skill.Count -ne 1) { throw "Unknown optional skill: $Key. Expected iap, iaa, sensitive-word, localization, or 233-ds." }
   return $Skill[0]
 }
 
@@ -302,11 +304,11 @@ function Invoke-OptionalSkillCommand {
     'list' { Show-OptionalSkills }
     'status' { Show-OptionalSkills -StatusOnly }
     { $_ -in @('sync', 'install') } {
-      if ($Arguments.Count -ne 2) { throw 'Usage: 233 skill sync <iap|iaa|sensitive-word|localization>' }
+      if ($Arguments.Count -ne 2) { throw 'Usage: 233 skill sync <iap|iaa|sensitive-word|localization|233-ds>' }
       Install-OptionalSkill $Arguments[1]
     }
     'update' {
-      if ($Arguments.Count -ne 2) { throw 'Usage: 233 skill update <iap|iaa|sensitive-word|localization|--all>' }
+      if ($Arguments.Count -ne 2) { throw 'Usage: 233 skill update <iap|iaa|sensitive-word|localization|233-ds|--all>' }
       if ($Arguments[1] -eq '--all') {
         $Installed = @(Get-OptionalSkillCatalog | Where-Object { Test-Path -LiteralPath (Get-OptionalSkillPath $_.key) -PathType Leaf })
         if ($Installed.Count -eq 0) { Write-Host 'skill-update=no-installed-skills'; return }
@@ -1296,8 +1298,10 @@ function Get-SavedDeveloperId {
   try { return ([string](Get-Content $TokenMetaPath -Raw -ErrorAction Stop | ConvertFrom-Json).developerId).Trim() } catch { return '' }
 }
 
-function Get-IapConfig {
+function Get-GameConfig {
+  param([switch]$Sdk)
   $GameCode = Get-ProjectGameId
+  if (!$GameCode -and $Sdk) { throw 'Create the H5 game or bind it with 233 game/bind <code> before running 233 game/sdk-config.' }
   if (!$GameCode) { throw 'appKey is available only after the H5 game has been uploaded and created on the creator platform. For a new game, upload a playable first build and run 233 game/create, then run 233 game/iap-config, integrate IAP, and submit the updated build. For an existing game, run 233 game/bind <gameCode> first.' }
   $Offset = 1
   do {
@@ -1307,9 +1311,26 @@ function Get-IapConfig {
     $Offset++
   } while (!$Game -and $Games.Count -eq 100)
   if (!$Game) { throw "Bound game was not found in the platform game list: $GameCode" }
-  if (1024 -notin @($Game.gameMarks)) { throw 'IAP configuration requires a bound H5 game.' }
+  if (1024 -notin @($Game.gameMarks)) {
+    if ($Sdk) { throw 'SDK configuration requires a bound H5 game.' }
+    throw 'IAP configuration requires a bound H5 game.'
+  }
   $AppKey = ([string]$Game.appKey).Trim()
   $DeveloperId = Get-SavedDeveloperId
+  if ($Sdk) {
+    $RawId = ([string]$Game.gameCode).Trim()
+    $ParsedId = [long]0
+    $GameId = if ($RawId -cmatch '^[0-9]+$' -and [long]::TryParse($RawId, [ref]$ParsedId) -and $ParsedId -gt 0 -and $ParsedId -le 9007199254740991) { $ParsedId }
+    $PackageName = ([string]$Game.packageName).Trim()
+    [ordered]@{
+      bindingCode = $GameCode
+      gameId = $GameId
+      appKey = $(if ($AppKey) { $AppKey } else { $null })
+      cpId = $(if ($DeveloperId) { $DeveloperId } else { $null })
+      gamePackageName = $(if ($PackageName) { $PackageName } else { $null })
+    } | ConvertTo-Json -Compress
+    return
+  }
   [ordered]@{
     gameCode = $GameCode
     appKey = $(if ($AppKey) { $AppKey } else { $null })
@@ -1580,6 +1601,7 @@ function Invoke-GameCreate {
   if ($PackageType -eq 1024) { Move-SkillOfferToGame ([string]$Data.gameCode) }
   Write-ProjectGame ([string]$Data.gameCode) ([string]$ManifestData.name) ([string]$Data.upgradeVersion) $PackageType ([string]$ManifestData.updateDescription)
   Write-Host "game-create=ok gameCode=$($Data.gameCode) upgradeVersion=$($Data.upgradeVersion)"
+  if ($PackageType -eq 1024) { Write-Host "Get SDK initialization parameters: 233 game/sdk-config (cpId = developerId)" }
   Show-ManualReviewNotice
   Open-WorksPage
   $Resp | ConvertTo-Json -Depth 8
@@ -2060,7 +2082,8 @@ switch ($Cmd) {
   "game/create/version" { Invoke-GameCreateVersion $(if ($Rest.Count -gt 0) { $Rest[0] } else { $Manifest }) }
   "game/update" { Invoke-GameUpdate $(if ($Rest.Count -gt 0) { $Rest[0] } else { $Manifest }) }
   "game/submit" { Invoke-GameSubmit $(if ($Rest.Count -gt 0) { $Rest[0] } else { $Manifest }) }
-  "game/iap-config" { Get-IapConfig }
+  "game/iap-config" { Get-GameConfig }
+  "game/sdk-config" { Get-GameConfig -Sdk }
   "game/list" { (Get-GameList) | ConvertTo-Json -Depth 10 }
   "game/bind" { if ($Rest.Count -lt 1) { throw 'Usage: 233 game/bind <gameCode>' }; Bind-ExistingGame '' $Rest[0] }
   "publish" {

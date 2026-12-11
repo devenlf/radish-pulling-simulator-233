@@ -23,6 +23,19 @@ end
 local function grow(children,opts) local o={flexGrow=1,flexBasis=0,minWidth=0,gap=3*F.unit(),children=children};for k,x in pairs(opts or {}) do o[k]=x end;return UI.Panel(o) end
 local function clock(sec) sec=math.max(0,math.floor(sec));return string.format('%d:%02d',math.floor(sec/60),sec%60) end
 M.clock=clock
+local function viewport() return require('Game/MobileHUD').viewport(true) end
+local function compact() return viewport().w<640 end
+local function tiny() return viewport().w<520 end -- 568×320 这类小屏：卡片按钮放到文字下面
+-- 奖励卡（工具补给 / 宝箱神器）：正常是一行，小屏把按钮放到下一行
+local function rewardCard(head,buttons,id)
+    local u=F.unit()
+    if tiny() then
+        for _,b in ipairs(buttons) do b:SetStyle({width='100%'}) end
+        return F.card({head,F.row(buttons,{gap=6*u,width='100%'})},{id=id,gap=6*u,padding=8*u,borderColor={255,196,96,255},borderWidth=1.5*u,backgroundColor={255,248,232,255}})
+    end
+    head:AddChild(F.row(buttons,{gap=8*u,flexShrink=0}))
+    return F.card({head},{id=id,borderColor={255,196,96,255},borderWidth=1.5*u,backgroundColor={255,248,232,255}})
+end
 local function wrapRow(children,opts)
     local o={flexDirection='row',flexWrap='wrap',gap=6*F.unit(),width='100%',children=children}
     for k,x in pairs(opts or {}) do o[k]=x end
@@ -65,7 +78,7 @@ local function levelCard(v)
     end
     local goal=s.king and (s.king.time..' 秒内打倒，否则它会逃跑') or ('拔出 '..s.target..' 根过关（田里 '..s.carrots..' 根）')
     local lines={F.label(run.cleared and '下一关' or '本关',12,{fontColor=F.muted}),
-        F.label('第 '..nextLevel..' 关',26),wrapRow(chips),muted(goal,12)}
+        F.label('第 '..nextLevel..' 关',compact() and 21 or 26),wrapRow(chips),muted(goal,compact() and 11 or 12)}
     for _,id in ipairs(s.affixes) do lines[#lines+1]=muted('· '..C.affixById[id].desc,11) end
     if s.king then for _,t in ipairs(s.king.traits) do if C.traitHints[t] then lines[#lines+1]=muted('· '..C.traitHints[t],11) end end end
     return F.card(lines,{gap=4*u,padding=12*u})
@@ -76,15 +89,16 @@ local function leftColumn(v,width)
     local nextLevel=run.cleared and run.level+1 or run.level
     local fresh=run.level==1 and not run.cleared and (g.d.s.endless.elapsed or 0)<1
     local playText=run.cleared and ('进入第 '..nextLevel..' 关') or fresh and '开始第 1 关' or ('继续第 '..run.level..' 关')
+    local small=compact()
     local children={levelCard(v),
-        F.button(playText,function() Flow.play(g) end,{id='endless_play',height=52*u,fontSize=19*u,width='100%'})}
+        F.button(playText,function() Flow.play(g) end,{id='endless_play',height=(small and 44 or 52)*u,fontSize=(small and 16 or 19)*u,width='100%',paddingHorizontal=4*u})}
     local ticketRow={F.chip('免费券 ×'..run.tickets,{tone=run.tickets>0 and 'gold' or 'neutral',height=30,size=13})}
     if Flow.supported(g) then
         ticketRow[#ticketRow+1]=RewardUI.button(v,run:canClaimTicket() and '领 1 张' or '本关已领',
-            function() Flow.watch(g,'ticket') end,{id='endless_ticket_ad',height=40*u,fontSize=14*u,flexGrow=1,flexBasis=0,
-                disabled=not Flow.can(g,'ticket'),priority=20,ready=function() return Flow.can(g,'ticket') end})
+            function() Flow.watch(g,'ticket') end,{id='endless_ticket_ad',height=40*u,fontSize=14*u,flexGrow=small and 0 or 1,flexBasis=small and 'auto' or 0,
+                width=small and '100%' or nil,compactIcon=small,disabled=not Flow.can(g,'ticket'),priority=20,ready=function() return Flow.can(g,'ticket') end})
     end
-    children[#children+1]=F.row(ticketRow,{gap=8*u,width='100%'})
+    children[#children+1]=F.row(ticketRow,{gap=8*u,width='100%',flexDirection=small and 'column' or 'row',alignItems=small and 'flex-start' or 'center'})
     children[#children+1]=muted(run.tickets>0 and '有券时升级先用券，不花金币' or '每关可看 1 次视频领券；打倒萝卜王也送 1 张',11)
     return UI.Panel{width=width*u,height='100%',flexShrink=0,children={v:scroll('endless_left',children,{gap=10*u,showScrollbar=false})}}
 end
@@ -96,7 +110,7 @@ local function supplyCard(v)
     local buttons={}
     if Flow.supported(g) then
         buttons[#buttons+1]=RewardUI.button(v,'免费领取',function() Flow.watch(g,'supply') end,
-            {id='endless_supply_ad',height=44*u,fontSize=14*u,width=128*u,disabled=not Flow.can(g,'supply'),priority=25,ready=function() return Flow.can(g,'supply') end})
+            {id='endless_supply_ad',height=44*u,fontSize=14*u,width=(compact() and 100 or 128)*u,compactIcon=compact(),disabled=not Flow.can(g,'supply'),priority=25,ready=function() return Flow.can(g,'supply') end})
     end
     if not up and step and step.coins then
         buttons[#buttons+1]=F.button(step.name..' · '..step.coins,function() if Flow.buySupply(g) then v:render() end end,
@@ -106,8 +120,8 @@ local function supplyCard(v)
     if up then note='看 1 次视频直接拿到'..(run.owned.launcher and '' or '（榴弹器一起给）')
     elseif step and step.coins then note='视频暂不可用：可先花 '..step.coins..' 金币买'..step.name..'过渡'
     else note='视频暂不可用，请稍后再试' end
-    return F.card({F.row({F.badge(goal.icon,44),grow({F.row({F.label(goal.name,17,{flexShrink=0}),F.chip('工具补给',{tone='gold'})}),muted(note,12,{maxLines=2})},{overflow='hidden'}),
-        F.row(buttons,{gap=8*u,flexShrink=0})},{gap=10*u})},{id='endless_supply',borderColor={255,196,96,255},borderWidth=1.5*u,backgroundColor={255,248,232,255}})
+    local head=F.row({F.badge(goal.icon,tiny() and 32 or 44),grow({F.row({F.label(goal.name,tiny() and 15 or 17,{flexShrink=0}),not tiny() and F.chip('工具补给',{tone='gold'}) or nil}),muted(note,12,{maxLines=2})},{overflow='hidden'})},{gap=10*u,width='100%'})
+    return rewardCard(head,buttons,'endless_supply')
 end
 -- 宝箱开出、还没解锁的神器（倒计时在 M.update 里每秒刷新）
 local function pendingCard(v,id)
@@ -118,29 +132,31 @@ local function pendingCard(v,id)
     local buttons={}
     if Flow.supported(g) then
         buttons[#buttons+1]=RewardUI.button(v,'永久解锁',function() Flow.watch(g,'weapon',id) end,
-            {id='endless_weapon_ad_'..id,height=44*u,fontSize=14*u,width=128*u,priority=26,disabled=not Flow.can(g,'weapon',id),
+            {id='endless_weapon_ad_'..id,height=44*u,fontSize=14*u,width=(compact() and 100 or 128)*u,compactIcon=compact(),priority=26,disabled=not Flow.can(g,'weapon',id),
                 ready=function() return Flow.can(g,'weapon',id) end})
     end
-    return F.card({F.row({F.badge(item.icon,44),grow({F.row({F.label(item.name,17,{flexShrink=0}),F.chip('宝箱神器',{tone='gold'})}),left,muted(item.desc,11,{maxLines=2})},{overflow='hidden'}),
-        F.row(buttons,{gap=8*u,flexShrink=0})},{gap=10*u})},{id='endless_pending_'..id,borderColor={255,196,96,255},borderWidth=1.5*u,backgroundColor={255,248,232,255}})
+    local head=F.row({F.badge(item.icon,tiny() and 32 or 44),grow({F.row({F.label(item.name,tiny() and 15 or 17,{flexShrink=0}),not tiny() and F.chip('宝箱神器',{tone='gold'}) or nil}),left,muted(item.desc,11,{maxLines=tiny() and 1 or 2})},{overflow='hidden'})},{gap=10*u,width='100%'})
+    return rewardCard(head,buttons,'endless_pending_'..id)
 end
 -- 一项升级
 local function itemRow(v,e)
     local g=v.g;local u=F.unit();local Flow=flow();local run=Flow.state.run;local item=e.item
     local ticket=run.tickets>0
     local owned=item.kind~='weapon' or e.owned
-    local lvChip=item.kind=='weapon' and (e.owned and F.chip('Lv'..e.lv..' / '..e.max,{tone='good'}) or F.chip('未获得',{tone='neutral'}))
-        or F.chip(e.lv..' / '..e.max,{tone='neutral'})
+    local lvText=item.kind=='weapon' and (e.owned and ('Lv'..e.lv..(tiny() and '' or (' / '..e.max))) or '未获得') or (e.max>=999 and ('Lv'..e.lv) or (e.lv..'/'..e.max))
+    local lvChip=F.chip(lvText,{tone=item.kind=='weapon' and e.owned and 'good' or 'neutral'})
     local label=e.locked and '未解锁' or e.full and '已满级' or ticket and '用券升级' or ('升级 '..e.price)
     local disabled=e.locked~=nil or e.full or (not ticket and g.d.s.coins<e.price)
     local desc=e.locked or e.value
     local icon=item.icon or (item.id:match('^launcher') and 'launcher' or item.id:match('^fork') and 'fork' or 'jump')
-    return F.card({F.row({F.badge(icon,38,{opacity=owned and 1 or .55}),
-        grow({F.row({F.label(item.name,16,{maxLines=1,flexShrink=1}),lvChip},{gap=6*u}),
-            F.label(desc,12,{fontColor=e.locked and F.muted or F.green,width='100%',whiteSpace='normal',maxLines=2,fontWeight='normal'})}),
+    local small=compact()
+    return F.card({F.row({F.badge(icon,small and 30 or 38,{opacity=owned and 1 or .55}),
+        grow({F.row({F.label(item.name,small and 14 or 16,{maxLines=1,flexShrink=1}),lvChip},{gap=6*u}),
+            F.label(desc,small and 11 or 12,{fontColor=e.locked and F.muted or F.green,width='100%',whiteSpace='normal',maxLines=tiny() and 1 or 2,fontWeight='normal'})}),
         F.button(label,function() if Flow.buy(g,item.id) then v:render() end end,
-            {id='endless_buy_'..item.id,width=112*u,height=42*u,fontSize=14*u,flexShrink=0,skin=ticket and not e.locked and not e.full and 'green' or 'orange',disabled=disabled})},
-        {gap=10*u})},{id='endless_row_'..item.id,padding=10*u,opacity=e.locked and .8 or 1})
+            {id='endless_buy_'..item.id,width=(small and 86 or 112)*u,height=(small and 38 or 42)*u,fontSize=(small and 12 or 14)*u,paddingHorizontal=4*u,flexShrink=0,
+                skin=ticket and not e.locked and not e.full and 'green' or 'orange',disabled=disabled})},
+        {gap=(small and 7 or 10)*u})},{id='endless_row_'..item.id,padding=(small and 8 or 10)*u,opacity=e.locked and .8 or 1})
 end
 local function rightColumn(v)
     local g=v.g;local u=F.unit();local Flow=flow();local e=Flow.state;local run=e.run
@@ -152,7 +168,7 @@ local function rightColumn(v)
         local badge=''
         if t.id=='gear' and (#pending>0 or supply) then badge=' ·'..(#pending+(supply and 1 or 0)) end
         tabs[#tabs+1]=F.button(t.name..badge,function() v.endlessTab=t.id;v:render() end,
-            {id='endless_tab_'..t.id,skin=v.endlessTab==t.id and 'orange' or 'cream',height=38*u,fontSize=14*u,flexGrow=1,flexBasis=0,paddingHorizontal=0})
+            {id='endless_tab_'..t.id,skin=v.endlessTab==t.id and 'orange' or 'cream',height=(compact() and 34 or 38)*u,fontSize=(compact() and 13 or 14)*u,flexGrow=1,flexBasis=0,paddingHorizontal=0})
     end
     local list={}
     if v.endlessTab=='gear' then
@@ -169,8 +185,9 @@ end
 function M.panel(v)
     local g=v.g;local u=F.unit();local Flow=flow();local e=Flow.state;local run=e.run
     local best=e.store:best()
-    local body=UI.Panel{flexDirection='row',flexGrow=1,flexBasis=0,minHeight=0,width='100%',padding=14*u,gap=14*u,
-        children={leftColumn(v,236),rightColumn(v)}}
+    local small=compact()
+    local body=UI.Panel{flexDirection='row',flexGrow=1,flexBasis=0,minHeight=0,width='100%',padding=(small and 10 or 14)*u,gap=(small and 10 or 14)*u,
+        children={leftColumn(v,small and 150 or 236),rightColumn(v)}}
     return v:frame('无尽模式 · 整备',nil,'hud',{icon='gear',width=900,height=560,body=body,
         subtitle='第 '..run.level..' 关'..(run.cleared and ' 已通过' or '')..' · 打倒萝卜王 '..run.kingsKilled..' 只 · 最高第 '..best.level..' 关'})
 end
@@ -179,7 +196,9 @@ end
 local function dialog(v,title,children,page,opts)
     local u=F.unit()
     opts=opts or {}
-    local body=UI.Panel{width='100%',flexGrow=1,flexBasis=0,minHeight=0,padding=18*u,gap=12*u,justifyContent='center',children=children}
+    local body
+    if viewport().h<360 then body=v:scroll(v.page,children,{padding=12*u,gap=10*u})
+    else body=UI.Panel{width='100%',flexGrow=1,flexBasis=0,minHeight=0,padding=18*u,gap=12*u,justifyContent='center',children=children} end
     return v:frame(title,nil,page,{icon=opts.icon or 'carrot',width=opts.width or 560,height=opts.height or 360,body=body,
         noCoins=opts.noCoins,noClose=opts.noClose,subtitle=opts.subtitle})
 end

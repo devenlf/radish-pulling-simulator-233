@@ -133,7 +133,7 @@ function E:unitPrice()
 end
 function E:multiplier(stat)
     local m=D.multiplier(self,stat)
-    if stat=='pull_power' and self.run then m=m*(1+C.byId.power.per*self.run:attr('power')) end
+    if stat=='pull_power' and self.run then m=m*(1+C.byId.power.per*self.run:attr('power'))*(1+C.byId.overload.per*self.run:attr('overload')) end
     return m
 end
 -- 入账：只对已拔出（散落）的萝卜生效

@@ -37,16 +37,16 @@ test('level curve: more carrots each level, capped at 12000; king every 5; princ
     for l=1,19 do assert(C.carrots(l+1)>C.carrots(l),'grows '..l) end
     assert(C.target(1)==1050 and near(C.soil(10),4.62))
     assert(C.isKing(5) and C.isKing(10) and not C.isKing(4))
-    local s5=C.level(5,123);assert(s5.king and s5.king.name=='萝卜王' and s5.king.hp==600 and s5.king.time==40 and not s5.prince)
+    local s5=C.level(5,123);assert(s5.king and s5.king.name=='萝卜王' and s5.king.hp==2000 and s5.king.time==40 and not s5.prince)
     local s10=C.level(10,123);assert(s10.king.name=='铁甲萝卜王' and s10.king.traits[1]=='shell')
     assert(C.level(15,1).king.traits[1]=='burrow')
-    local k6=C.king(30);assert(k6.name=='混合萝卜王' and k6.hp==26000)
+    local k6=C.king(30);assert(k6.name=='混合萝卜王' and k6.hp==42500)
     assert(not C.level(1,9).prince and not C.level(2,9).prince,'no prince before L3')
     local princes=0
     for seed=1,400 do if C.level(3,seed).prince then princes=princes+1 end end
     assert(princes>80 and princes<160,'~30% princes at L3: '..princes)
     assert(C.level(7,42).seed==C.level(7,42).seed and C.level(7,42).seed~=C.level(7,43).seed,'deterministic per seed')
-    assert(C.prince(3).hp==200 and C.prince(12).hp==1200)
+    assert(C.prince(3).hp==200 and C.prince(8).hp==950 and C.prince(12).hp==1100 and C.prince(16).hp==2300)
 end)
 
 test('panel prices: each item ×1.5 per level, weapons 150/225/340/505/760; tickets first',function()
@@ -118,6 +118,16 @@ test('chest weapons (= 海草塔宝箱神装): from L4, pity grows, one per leve
     local l=Run.fromSnapshot(legacy);assert(l and l.godDry==0 and l.godLevel==0 and next(l.pending)==nil)
 end)
 
+test('无限突破: locked before L16; overload +8% pull power per level (no cap); gravity caps at 5; prices ×1.5',function()
+    local r=Run.new(5);assert(r:entry('overload').locked:find('16'))
+    r.level=16;local e=r:entry('overload');assert(not e.locked and e.price==400 and r:entry('extend').price==400)
+    for _=1,12 do assert(r:buy('overload',1e12)) end
+    assert(r:attr('overload')==12 and not r:entry('overload').full and r:entry('overload').price==C.itemPrice(C.byId.overload,12))
+    local d=E.create(C.level(16,r.seed),r);assert(near(d:multiplier('pull_power'),1+.08*12),'overload multiplies pull power')
+    for _=1,5 do assert(r:buy('gravity',1e12)) end;assert(r:entry('gravity').full and not r:buy('gravity',1e12))
+    local back=Run.fromSnapshot(r:snapshot());assert(back:attr('overload')==12 and back:attr('gravity')==5,'saved')
+end)
+
 test('free ticket once per level by video; revive once per king, five per run',function()
     local r=Run.new(1)
     assert(r:claimTicket() and not r:claimTicket() and r.tickets==1)
@@ -156,14 +166,14 @@ test('king: emerges, counts down, digs for 2s (still hittable at half damage), t
     run(k,env(),9.9);assert(k.state=='dig')
     assert(near(k:damage(100),50),'half damage while digging')
     run(k,env(),2);assert(k.state=='escaped' and not k:alive())
-    assert(k:revive(20,2,12) and k.state=='emerge' and k.timeLeft==20 and k.hp==550,'revive keeps remaining hp')
+    assert(k:revive(20,2,12) and k.state=='emerge' and k.timeLeft==20 and k.hp==C.king(5).hp-50,'revive keeps remaining hp')
 end)
 
 test('king: eats a nearby carrot every 2s for +1% hp, staggers and takes ×1.5 damage meanwhile',function()
     local food={{x=0,z=10.5},{x=.5,z=10},{x=0,z=18}}
     local k=K.new(C.king(5),{x=0,z=10});local e=env(food);run(k,e,1.5)
     k.hp=300
-    run(k,e,2.05);assert(k.state=='eat' and food[1].eaten and near(k.hp,306),'ate one, healed 1%')
+    run(k,e,2.05);assert(k.state=='eat' and food[1].eaten and near(k.hp,300+k.maxHp*.01),'ate one, healed 1%')
     assert(near(k:damage(10),15),'stagger bonus')
     run(k,e,.7);assert(k.state=='roam')
     run(k,e,2);assert(food[2].eaten and not food[3].eaten,'waits beside food, eats within 2 m only')
@@ -172,10 +182,11 @@ end)
 
 test('king: shell absorbs weak hits at 20%, strong hits break it, then hp drops; flees after a burst',function()
     local k=K.new(C.king(10),{x=0,z=10});run(k,env(),1.5)
-    assert(k.shellMax==900 and k.shell==900)
-    k:damage(5);assert(near(k.shell,899) and k.hp==3000,'weak hit 20% to shell')
-    for _=1,9 do k:damage(100) end;assert(near(k.shell,0) and k.hp<3000,'shell broken by strong hits')
-    local before=k.hp;k:damage(200);assert(near(before-k.hp,200) and k.fleeT>0,'flees after taking 4% quickly')
+    local hp0=C.king(10).hp;local sh=math.floor(hp0*C.shell.fraction+.5)
+    assert(k.shellMax==sh and k.shell==sh)
+    k:damage(5);assert(near(k.shell,sh-1) and k.hp==hp0,'weak hit 20% to shell')
+    for _=1,math.ceil(sh/100) do k:damage(100) end;assert(near(k.shell,0) and k.hp<hp0,'shell broken by strong hits')
+    local before=k.hp;k.fleeT=0;k.recent=0;local big=hp0*.05;k:damage(big);assert(near(before-k.hp,big) and k.fleeT>0,'flees after taking 4% quickly')
     local ev=k:pop();local shell=false;for _,e in ipairs(ev) do if e.kind=='shell' then shell=true end end;assert(shell)
 end)
 
@@ -204,12 +215,12 @@ end)
 
 test('clone king: splits once at 50% (decoys 8% hp, no crown, never escape); decoys alive → true king heals 1%/s',function()
     local k=K.new(C.king(20),{x=0,z=10});run(k,env(),1.5)
-    k:damage(13000*.49);assert(not k.split)
-    k:damage(13000*.02);local ev=kinds(k);assert(k.split and ev.split,'split at 50%')
+    k:damage(k.maxHp*.49);assert(not k.split)
+    k:damage(k.maxHp*.02);local ev=kinds(k);assert(k.split and ev.split,'split at 50%')
     k:damage(100);assert(not kinds(k).split,'splits only once')
-    local d=K.new(C.decoy(C.king(20)),{x=2,z=10});assert(d.kind=='decoy' and d.maxHp==1040 and d.spec.decoy)
+    local d=K.new(C.decoy(C.king(20)),{x=2,z=10});assert(d.kind=='decoy' and d.maxHp==math.floor(C.king(20).hp*C.clone.hp+.5) and d.spec.decoy)
     run(d,env(),100);assert(d:alive() and d.state~='dig','decoys never count down or escape')
-    local hp=k.hp;k.decoysAlive=2;run(k,env(),1);assert(near(k.hp-hp,130,1),'+1%/s while decoys live')
+    local hp=k.hp;k.decoysAlive=2;run(k,env(),1);assert(near(k.hp-hp,k.maxHp*.01,1),'+1%/s while decoys live')
     k.decoysAlive=0;hp=k.hp;run(k,env(),1);assert(near(k.hp,hp),'no heal without decoys')
 end)
 
@@ -217,9 +228,9 @@ test('berserk king: summons 2 bombs every 12s; below 30% rages once (speed ×1.6
     local k=K.new(C.king(25),{x=0,z=10});run(k,env(),1.5)
     run(k,env(),11.9);assert(not kinds(k).summon)
     run(k,env(),.2);local ev=kinds(k);assert(ev.summon and ev.summon.count==2,'summon at 12s')
-    assert(not k:enraged());k:damage(20000*.71);assert(k:enraged() and kinds(k).rage,'rage under 30%')
+    assert(not k:enraged());k:damage(k.maxHp*.71);assert(k:enraged() and kinds(k).rage,'rage under 30%')
     k:damage(10);assert(not kinds(k).rage,'rage event once')
-    local food={{x=0,z=10.4}};local e=env(food);k.x,k.z=0,10;local hp=k.hp;k.eatT=0;k.fleeT=0;k:update(.05,e);assert(near(k.hp-hp,400),'eat heals 2% while raging')
+    local food={{x=0,z=10.4}};local e=env(food);k.x,k.z=0,10;local hp=k.hp;k.eatT=0;k.fleeT=0;k:update(.05,e);assert(near(k.hp-hp,k.maxHp*.02),'eat heals 2% while raging')
     local x0=k.x;k.state='roam';k.fleeT=0;k.heading=math.pi/2;k.tx=nil;k.seekT=9;k:update(1,env());assert(near(k.x-x0,.9*1.6,.05),'×1.6 speed')
 end)
 
@@ -240,7 +251,7 @@ test('affixes: none before L6, one from L6, two from L15, never on king levels; 
         local s=C.level(7,seed);local id=s.affixes[1];found[id]=true
         if id=='hard' then assert(near(s.soil,C.soil(7)*1.5)) end
         if id=='long' then assert(s.longWeight==60) end
-        if id=='prince' then assert(s.prince,'prince guaranteed') end
+        if id=='prince' then assert(type(s.prince)=='table' and s.prince.kind=='prince','prince guaranteed (a real prince spec)') end
         if id=='stones' then assert(s.target<C.target(7),'stones excluded from the target') end
     end
     for _,a in ipairs(C.affixes) do assert(found[a.id],'affix appears: '..a.id) end
